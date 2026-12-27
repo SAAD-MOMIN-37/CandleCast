@@ -1,4 +1,4 @@
-"""Hyperparameter sweep and ensemble search for TrendLens.
+"""Hyperparameter sweep and ensemble search for CandleCast.
 
     python tune.py --prices ../backend/data/prices.parquet --out ../backend/models
 

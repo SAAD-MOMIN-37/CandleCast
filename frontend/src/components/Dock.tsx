@@ -168,7 +168,7 @@ export function AlertsPanel({ s, last, list, onAdd, onRemove, onOpen }: {
           ))}
         </ul>
       ) : <p className="dk-empty">No alerts yet.</p>}
-      <p className="dk-help">Alerts are checked only while TrendLens is open, each time new prices arrive. A price touched and left between two updates can be missed.</p>
+      <p className="dk-help">Alerts are checked only while CandleCast is open, each time new prices arrive. A price touched and left between two updates can be missed.</p>
     </>
   )
 }

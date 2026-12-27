@@ -69,7 +69,7 @@ export default function Accuracy({ r }: { r: Report }) {
           <thead>
             <tr>
               <th scope="col">Days ahead</th>
-              <th scope="col">Inside TrendLens range</th><th scope="col">Range width</th>
+              <th scope="col">Inside CandleCast range</th><th scope="col">Range width</th>
               <th scope="col">Inside simple rule</th><th scope="col">Rule width</th>
             </tr>
           </thead>

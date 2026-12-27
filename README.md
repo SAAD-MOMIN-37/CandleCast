@@ -1,9 +1,9 @@
 <div align="center">
 
-<a href="https://saad-stock-forecast.pages.dev"><img src="docs/images/banner.svg" alt="TrendLens: charts, a screener and likely 60-day ranges for thousands of US stocks" width="100%"></a>
+<a href="https://candlecast.pages.dev"><img src="docs/images/banner.svg" alt="CandleCast: charts, a screener and likely 60-day ranges for thousands of US stocks" width="100%"></a>
 
 <p>
-  <a href="https://saad-stock-forecast.pages.dev"><b>Open the live app</b></a> ·
+  <a href="https://candlecast.pages.dev"><b>Open the live app</b></a> ·
   <a href="docs/ARCHITECTURE.md">Architecture</a> ·
   <a href="docs/MODEL.md">Model card</a> ·
   <a href="docs/API.md">API</a> ·
@@ -21,7 +21,7 @@
 
 </div>
 
-TrendLens is a free, open charting site for more than 3,600 US-listed companies: every stock that trades enough to
+CandleCast is a free, open charting site for more than 3,600 US-listed companies: every stock that trades enough to
 chart honestly, from Apple to small caps. It has candlestick charts with the usual indicators,
 a stock screener, a heatmap of the whole market, a watchlist, and side-by-side comparison. On top of the chart it draws
 where each price is **likely to be over the next 60 trading days**, as a shaded range rather than a single number.
@@ -29,12 +29,12 @@ Every claim about that range is tested on months the model never saw, next to a 
 
 > [!NOTE]
 > Prices come from Yahoo Finance through OpenBB. Every company refreshes after the close; the S&P 500 also refreshes
-> every 30 minutes while the US market is open, about 15 minutes delayed. TrendLens is a portfolio and learning project, not financial advice.
+> every 30 minutes while the US market is open, about 15 minutes delayed. CandleCast is a portfolio and learning project, not financial advice.
 
 <br>
 
 <p align="center">
-  <img src="docs/images/hero.png" alt="TrendLens home page: the headline and Microsoft's price with its 60-day range opening like a fan" width="100%">
+  <img src="docs/images/hero.png" alt="CandleCast home page: the headline and Microsoft's price with its 60-day range opening like a fan" width="100%">
 </p>
 
 ## Contents
@@ -64,7 +64,7 @@ Every claim about that range is tested on months the model never saw, next to a 
 | **Find levels and gaps** | Prices where the stock turned around at least twice, and prices it jumped across and has not traded back through. Found from the candles on screen, so they follow the range you pick. |
 | **Test a rule** | Four simple buy-and-sell rules on past daily prices, with costs, next to just owning the stock. Every trade is marked on the chart. |
 | **Practise with fake money** | A $100,000 practice account at the site's real prices, with a journal of every practice trade. Nothing is really bought or sold, no broker is connected, and it is saved only in your browser. |
-| **Set a price alert** | A note on the page when a price is reached. Checked while TrendLens is open. |
+| **Set a price alert** | A note on the page when a price is reached. Checked while CandleCast is open. |
 | **Watch a live order book** | Gold, silver, Bitcoin, Ethereum and Solana: where orders are waiting, second by second, with the biggest trades and who is buying or selling in a hurry. From Binance's free public feed. |
 | **Replay a day** | Hide the later candles and play the day forward one candle at a time, or drag to any moment. |
 | **See the whole market at once** | A heatmap of the S&P 500 or the 1,000 biggest companies, sized by company value or money traded and coloured by the change over a day to a year, or by the model's risk. Filter it to the top gainers, top losers or unusual volume, and read the chart of any tile beside the map. Zoom into a sector, find a company, or switch to colours that work with red-green colour blindness. |
@@ -125,7 +125,7 @@ to the blocks. [How it was tested](docs/MODEL.md#do-order-blocks-work)
 </p>
 
 Your browser connects straight to Binance's public feed for this page only, so Binance can see your IP address and
-TrendLens stores nothing. The picture starts when you open the page and covers the nearest 1,000 prices on each side.
+CandleCast stores nothing. The picture starts when you open the page and covers the nearest 1,000 prices on each side.
 These are perpetual contracts on one exchange, not the whole market, and Binance is blocked in some countries. US stocks
 have no live order book here: that data is not free.
 
@@ -170,7 +170,7 @@ Pick a sector to open the screener filtered to it, or a company to chart it.
 ### On a phone
 
 <p align="center">
-  <img src="docs/images/mobile.png" alt="TrendLens on a 390 px wide phone screen showing Apple's chart" width="320">
+  <img src="docs/images/mobile.png" alt="CandleCast on a 390 px wide phone screen showing Apple's chart" width="320">
 </p>
 
 ## How the forecast works
@@ -184,7 +184,7 @@ Pick a sector to open the screener filtered to it, or a company to chart it.
 4. **Test once.** It is then scored on the latest six months, which no model or setting was chosen on.
 
 The middle line is the weak part. On the test months it missed by 15.4% on average, and simply guessing "no change"
-missed by 15.2%, so TrendLens cannot tell you whether a stock will rise or fall. The value is in the width: how far a
+missed by 15.2%, so CandleCast cannot tell you whether a stock will rise or fall. The value is in the width: how far a
 stock is likely to move.
 
 ## How often it is right
@@ -197,7 +197,7 @@ Tested on **249,419 forecasts across 3,648 companies** made between 24 June and 
 really happened. The simple rule is "last close, plus or minus 1.28 × the stock's recent volatility", stretched on the
 same months in the same way.
 
-| Days ahead | Inside TrendLens range | Range width | Inside simple rule | Rule width |
+| Days ahead | Inside CandleCast range | Range width | Inside simple rule | Rule width |
 |---|---|---|---|---|
 | 1 | 84 in 100 | ±3.2% | 83 in 100 | ±3.2% |
 | 5 | 85 in 100 | ±7.6% | 84 in 100 | ±7.3% |
@@ -205,7 +205,7 @@ same months in the same way.
 | 30 | 83 in 100 | ±20.8% | 82 in 100 | ±19.5% |
 | 60 | 82 in 100 | ±30.2% | 80 in 100 | ±28.5% |
 
-Counting both how often the range holds and how wide it is (the interval score), TrendLens is **0.25% better** than the
+Counting both how often the range holds and how wide it is (the interval score), CandleCast is **0.25% better** than the
 simple rule: 0.5807 against 0.5821, lower is better. That is close to a tie, and it is shown as one. The range held 83
 times in 100 against a target of 80. Small companies move far more than large ones, so these ranges are wider than an
 S&P 500-only model would give.
@@ -308,7 +308,7 @@ Tuning, retraining and deploying are covered in [docs/DEVELOPMENT.md](docs/DEVEL
 ## Project structure
 
 ```text
-TrendLens/
+CandleCast/
 ├── .github/workflows/       prices and deploy, secret scan
 ├── backend/
 │   ├── app/

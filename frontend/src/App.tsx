@@ -16,7 +16,7 @@ import { useTheme } from './lib/theme'
 import { href, useRoute } from './lib/route'
 import { useWatchlist } from './lib/watchlist'
 
-const REPO = 'https://github.com/SAAD-MOMIN-37/TrendLens'
+const REPO = 'https://github.com/SAAD-MOMIN-37/CandleCast'
 const ARCH_NAMES: Record<string, string> = { gru: 'GRU', lstm: 'LSTM', tcn: 'Temporal convolution', transformer: 'Transformer' }
 const SIZE: Record<string, string> = { small: 'small', large: 'large', medium: 'medium', wide: 'wide', xl: 'extra large' }
 /** "lstm-large-slow" -> "LSTM, large, slower learning" */
@@ -75,7 +75,7 @@ export default function App() {
   useEffect(() => {
     if (route.page === 'chart') { setLastSym(route.symbol); localStorage.setItem('tl.last', route.symbol) }
     scrollTo({ top: 0 })
-    document.title = route.page === 'chart' ? `${route.symbol} chart and 60-day range · TrendLens` : route.page === 'screener' ? 'Stock screener · TrendLens' : route.page === 'live' ? 'Live gold and crypto order blocks · TrendLens' : route.page === 'heatmap' ? 'Market heatmap · TrendLens' : 'TrendLens: US stock charts, screener and price ranges'
+    document.title = route.page === 'chart' ? `${route.symbol} chart and 60-day range · CandleCast` : route.page === 'screener' ? 'Stock screener · CandleCast' : route.page === 'live' ? 'Live gold and crypto order blocks · CandleCast' : route.page === 'heatmap' ? 'Market heatmap · CandleCast' : 'CandleCast: US stock charts, screener and price ranges'
   }, [route.page, route.page === 'chart' ? route.symbol : ''])
   useEffect(() => {
     const on = () => setScrolled(scrollY > 8)
@@ -105,7 +105,7 @@ export default function App() {
       <a className="skip" href="#main">Skip to content</a>
       <header className={`top${scrolled ? ' scrolled' : ''}`}>
         <div className="top-in">
-          <a className="brand" href="#/"><Logo /><span>TrendLens</span></a>
+          <a className="brand" href="#/"><Logo /><span>CandleCast</span></a>
           <nav className="top-nav" aria-label="Pages">
             <a href="#/" aria-current={route.page === 'home' ? 'page' : undefined}>Markets</a>
             <a href={href({ page: 'chart', symbol: lastSym })} aria-current={route.page === 'chart' ? 'page' : undefined}>Chart</a>
@@ -213,7 +213,7 @@ export default function App() {
       <footer className="foot">
         <div className="foot-top">
           <div>
-            <p className="brand"><Logo /><span>TrendLens</span></p>
+            <p className="brand"><Logo /><span>CandleCast</span></p>
             <p className="foot-tag">Charts, a screener and price ranges with an honest track record. The code is public.</p>
           </div>
           <div className="foot-cta"><a className="btn" href={href({ page: 'chart', symbol: lastSym })}>Open the chart</a></div>

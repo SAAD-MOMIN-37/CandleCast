@@ -1,4 +1,4 @@
-"""Train TrendLens: one model for every liquid US stock that predicts a 60-day price range.
+"""Train CandleCast: one model for every liquid US stock that predicts a 60-day price range.
 
     python train.py --prices ../backend/data/prices.parquet --out ../backend/models
 

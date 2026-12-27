@@ -434,9 +434,9 @@ export default function ProChart({ s, minutes = null, future, prevClose = null, 
     g.fillStyle = C.sheet; g.fillRect(0, 0, out.width, out.height)
     g.drawImage(shot, 0, head)
     g.fillStyle = C.ink; g.font = `700 ${16 * k}px 'Archivo Variable', sans-serif`; g.fillText(label, 14 * k, 28 * k)
-    g.fillStyle = C.text; g.font = `400 ${13 * k}px 'Archivo Variable', sans-serif`; g.textAlign = 'right'; g.fillText(`TrendLens, prices to ${stamp(s.t[s.t.length - 1])}`, out.width - 14 * k, 28 * k)
+    g.fillStyle = C.text; g.font = `400 ${13 * k}px 'Archivo Variable', sans-serif`; g.textAlign = 'right'; g.fillText(`CandleCast, prices to ${stamp(s.t[s.t.length - 1])}`, out.width - 14 * k, 28 * k)
     const a = document.createElement('a')
-    a.download = `trendlens-${s.s}.png`; a.href = out.toDataURL('image/png'); a.click()
+    a.download = `candlecast-${s.s}.png`; a.href = out.toDataURL('image/png'); a.click()
   }
   const full = () => { if (document.fullscreenElement) document.exitFullscreen(); else frame.current?.requestFullscreen?.() }
   const tip = tool ? (first ? 'Now pick the second point. Esc cancels.' : TOOLS.find(x => x.k === tool)!.hint) : ''

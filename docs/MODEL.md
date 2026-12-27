@@ -2,7 +2,7 @@
 
 ## What it does
 
-For one company on one day, TrendLens predicts the 10th, 50th and 90th percentile of the price on each of the next 60
+For one company on one day, CandleCast predicts the 10th, 50th and 90th percentile of the price on each of the next 60
 trading days. The site shows the 10th to 90th as the "likely range".
 
 ## Data

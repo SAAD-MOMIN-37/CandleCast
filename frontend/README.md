@@ -1,4 +1,4 @@
-# TrendLens web app
+# CandleCast web app
 
 React + Vite site deployed to Cloudflare Pages. It reads the JSON in `public/data` (written by
 `backend/scripts/export_static.py`), so it needs no server.

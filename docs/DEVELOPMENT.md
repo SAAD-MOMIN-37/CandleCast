@@ -86,5 +86,5 @@ By hand:
 ```bash
 cd frontend
 npm run build
-npx wrangler pages deploy dist --project-name saad-stock-forecast --branch main
+npx wrangler pages deploy dist --project-name candlecast --branch main
 ```

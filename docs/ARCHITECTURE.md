@@ -1,6 +1,6 @@
 # Architecture
 
-TrendLens is a static website rebuilt on a schedule. Training and serving share one file of data preparation code
+CandleCast is a static website rebuilt on a schedule. Training and serving share one file of data preparation code
 (`backend/app/features.py`), so the model always sees inputs prepared the same way.
 
 ```mermaid

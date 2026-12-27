@@ -34,7 +34,7 @@ SYMDIR = "https://www.nasdaqtrader.com/dynamic/SymDir/"
 # Security names that are not ordinary shares: warrants, rights, units, preferreds, notes and similar.
 NOT_COMMON = (r"\bWarrants?\b|\bRights?\b|\bUnits?\b|Preferred|Pfd|Depositary Shares? (?:each )?representing (?:a )?"
               r"(?:1/|one[- ]\w+th)|\bNotes? due\b|Debentures?|Subordinated|% |Trust Preferred|When Issued|\bETN\b")
-HEADERS = {"User-Agent": "TrendLens data pipeline (learning project)"}
+HEADERS = {"User-Agent": "CandleCast data pipeline (learning project)"}
 BATCH = 40
 UNKNOWN = "Unclassified"
 

@@ -1,4 +1,4 @@
-"""TrendLens forecaster: loads the ONNX model and every company's prices once, then answers from memory."""
+"""CandleCast forecaster: loads the ONNX model and every company's prices once, then answers from memory."""
 
 from __future__ import annotations
 

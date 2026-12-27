@@ -37,7 +37,7 @@ export default function Live({ symbol, theme }: { symbol: string; theme: Theme }
         <p><b>What this is.</b> The {m.name.toLowerCase()} perpetual contract ({m.s}) on Binance. It follows the price of {m.name.toLowerCase()}, but it is a contract on one exchange, not the whole market.</p>
         {what === 'blocks' ? <p><b>How blocks are found.</b> By fixed rules, from finished candles only. They describe what price did. They do not say what it will do next.</p>
           : <p><b>What it covers.</b> The nearest 1,000 prices on each side, from the moment you open the page. Waiting orders can be cancelled at any time, so a big one is not a promise.</p>}
-        <p><b>Your connection.</b> Your browser talks to Binance directly, so Binance can see your IP address. TrendLens receives and stores nothing from this page.</p>
+        <p><b>Your connection.</b> Your browser talks to Binance directly, so Binance can see your IP address. CandleCast receives and stores nothing from this page.</p>
       </div>
     </main>
   )
