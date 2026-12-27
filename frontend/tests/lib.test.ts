@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { check } from '../src/lib/alerts'
+import { findBlocks } from '../src/lib/blocks'
 import { Book, niceStep } from '../src/lib/book'
 import { findGaps, findLevels } from '../src/lib/levels'
 import { blank, place, problem, STAKE } from '../src/lib/practice'
@@ -99,4 +100,36 @@ test('a copy newer than every change so far does not count as a missed change', 
   assert.ok(b.push(d(6, 10, 5)))
   assert.ok(b.push(d(11, 12, 10)))
   assert.equal(b.push(d(20, 22, 19)), false)
+})
+
+/** Candles from [open, close] pairs with short wicks. */
+const drawn = (rows: [number, number][]) => ({ t: rows.map((_, i) => i), o: rows.map(r => r[0]), h: rows.map(r => Math.max(...r) + 0.2), l: rows.map(r => Math.min(...r) - 0.2), c: rows.map(r => r[1]) })
+const path = (ps: number[]) => ps.slice(1).map((p, i) => [ps[i], p] as [number, number])
+// A rise with two equal highs, a dip to 19, a new high, a pause (the green candle 17 to 18), then a fall below the dip.
+const story = path([10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 22, 20, 19, 21, 24, 22, 20, 19, 22, 26, 27, 23, 20, 21, 15, 12])
+
+test('the last green candle before a break down is a selling order block', () => {
+  const { blocks, pools } = findBlocks(drawn(story))
+  const b = blocks.find(q => !q.up && !q.breaker)
+  assert.ok(b && Math.abs(b.low - 19.8) < 1e-9 && Math.abs(b.high - 21.2) < 1e-9 && !b.tested)
+  assert.ok(pools.some(q => q.above && q.count === 2 && q.taken && Math.abs(q.price - 24.2) < 1e-9))
+})
+
+test('a buying block that price closes through becomes a selling breaker', () => {
+  const b = findBlocks(drawn(story)).blocks.find(q => q.breaker)
+  assert.ok(b && !b.up && Math.abs(b.low - 18.8) < 1e-9 && Math.abs(b.high - 20.2) < 1e-9)
+})
+
+test('coming back marks a block as touched, and closing through it both ways removes it', () => {
+  const back = findBlocks(drawn([...story, [12, 20.5]])).blocks.find(q => !q.up && Math.abs(q.high - 21.2) < 1e-9)
+  assert.ok(back?.tested)
+  const gone = findBlocks(drawn([...story, [12, 23], [23, 15]])).blocks
+  assert.ok(!gone.some(q => Math.abs(q.high - 21.2) < 1e-9))
+})
+
+test('hairline candles in a quiet market do not become blocks', () => {
+  const tiny = path([12, 12.05, 12.1, 12.02, 11.98, 12.04, 12.2, 12.12, 12.06, 12.03, 12.3]).map(([o, c]) => [o, c] as [number, number])
+  const x = drawn([...story, ...tiny]), k = story.length
+  for (let i = k; i < x.c.length; i++) { x.h[i] = Math.max(x.o[i], x.c[i]); x.l[i] = Math.min(x.o[i], x.c[i]) }
+  assert.ok(findBlocks(x).blocks.every(b => (b.from as number) < k))
 })

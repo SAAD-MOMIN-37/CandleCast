@@ -88,6 +88,7 @@ forecasts on the site. "Check it on the past" uses the held-out copy, which neve
 | `backend/scripts/export_static.py` | Writes `index.json` (screener), `c/<TICKER>.json` (two years of candles and the range), `i/<TICKER>.json` (one-minute bars for the last day, five-minute bars for five days), `overview.json`, `report.json`, `meta.json`. |
 | `frontend/src` | Markets page, chart workspace, heatmap, screener, accuracy and method sections. |
 | `frontend/src/lib/levels.ts`, `rules.ts`, `practice.ts`, `alerts.ts` | Levels and gaps, the rule test, the practice account and price alerts. They run in the browser on the same files as the chart. Tested by `frontend/tests/lib.test.ts`. |
+| `frontend/src/lib/blocks.ts`, `blockPainter.ts` | Finds order blocks, breaker blocks and liquidity from candles, in order, and draws them. Used by the stock chart and by `Candles.tsx`, the live gold and crypto chart. |
 | `frontend/src/lib/book.ts`, `live.ts` | The live order book: a full copy from Binance, then its changes in order, with a new copy after any missed change and every minute. One column a second is kept for 30 minutes, in memory only. |
 | `frontend/src/lib/theme.ts` | The light and dark themes, including the chart's colours. |
 

@@ -60,6 +60,7 @@ Every claim about that range is tested on months the model never saw, next to a 
 | **Draw on it** | Trend lines, price levels, boxes, Fibonacci levels and a ruler that reads out the change between two points. Drawings stay on their candles when you change the range, and are saved in your browser for each company. Heikin Ashi candles too. |
 | **See a likely range** | A low, a middle and a high for each of the next 60 trading days, built to hold the real price 8 times in 10. A slider reads it out in plain words. |
 | **Look back** | See the forecast a held-out copy of the model made months ago, with what the price really did drawn inside it. |
+| **See order blocks** | Order blocks, breaker blocks and liquidity, boxed on the candles of every stock and of live gold, silver and crypto from 5 minutes to 1 day. Found by fixed rules that never use a later candle. |
 | **Find levels and gaps** | Prices where the stock turned around at least twice, and prices it jumped across and has not traded back through. Found from the candles on screen, so they follow the range you pick. |
 | **Test a rule** | Four simple buy-and-sell rules on past daily prices, with costs, next to just owning the stock. Every trade is marked on the chart. |
 | **Practise with pretend money** | A $100,000 practice account at the site's real prices, with a journal of every trade. Saved in your browser; no real orders. |
@@ -93,6 +94,17 @@ volatility, RSI, average volume, the model's risk rank and the position against 
 A rule decides at one day's close and trades at the next day's open, and pays 0.1% each way. It is tested on about a
 year of one stock, which is far too little to prove that it works, and the panel says so. Levels and gaps describe the
 past; they have not been tested as signals.
+
+### Order blocks on live gold
+
+<p align="center">
+  <img src="docs/images/blocks.png" alt="Live gold candles in the dark theme with order blocks and breaker blocks drawn as boxes, dashed liquidity lines and a list of the blocks near the price" width="100%">
+</p>
+
+An **order block** is the last candle against the move, just before price closed beyond an earlier turning point. If price
+later closes right through it, it becomes a **breaker block** and counts for the other side. **Liquidity** is two or more
+highs or lows at almost the same price. The rules are fixed, so they can differ from blocks marked by hand, and they have
+not been tested as signals.
 
 ### Live order book
 

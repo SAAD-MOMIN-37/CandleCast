@@ -72,7 +72,7 @@ export default function App() {
   useEffect(() => {
     if (route.page === 'chart') { setLastSym(route.symbol); localStorage.setItem('tl.last', route.symbol) }
     scrollTo({ top: 0 })
-    document.title = route.page === 'chart' ? `${route.symbol} chart and 60-day range · TrendLens` : route.page === 'screener' ? 'Stock screener · TrendLens' : route.page === 'live' ? 'Live gold and crypto order book · TrendLens' : route.page === 'heatmap' ? 'Market heatmap · TrendLens' : 'TrendLens: US stock charts, screener and price ranges'
+    document.title = route.page === 'chart' ? `${route.symbol} chart and 60-day range · TrendLens` : route.page === 'screener' ? 'Stock screener · TrendLens' : route.page === 'live' ? 'Live gold and crypto order blocks · TrendLens' : route.page === 'heatmap' ? 'Market heatmap · TrendLens' : 'TrendLens: US stock charts, screener and price ranges'
   }, [route.page, route.page === 'chart' ? route.symbol : ''])
   useEffect(() => {
     const on = () => setScrolled(scrollY > 8)

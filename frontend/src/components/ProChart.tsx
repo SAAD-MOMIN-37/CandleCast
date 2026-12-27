@@ -7,6 +7,8 @@ import { bollinger, ema, macd, rsi, sma } from '../lib/indicators'
 import { tradingDaysAfter, type Series } from '../lib/data'
 import { money } from '../lib/format'
 import { dayAndClock, isoDay, type Bars } from '../lib/minutes'
+import type { Block, Pool } from '../lib/blocks'
+import { BlockPainter } from '../lib/blockPainter'
 import type { Gap, Level } from '../lib/levels'
 import type { Trade } from '../lib/rules'
 import { INKS, compareInks, type Inks, type Theme } from '../lib/theme'
@@ -184,10 +186,12 @@ interface Props {
   theme: Theme
   levels?: Level[]
   gaps?: Gap[]
+  blocks?: Block[]
+  pools?: Pool[]
   trades?: Trade[]             // buys and sells of a tested rule, marked on the daily candles
 }
 
-export default function ProChart({ s, minutes = null, future, prevClose = null, bars, type, overlays, studies, mode, horizon, others, label, theme, levels = NONE, gaps = NONE, trades = NONE }: Props) {
+export default function ProChart({ s, minutes = null, future, prevClose = null, bars, type, overlays, studies, mode, horizon, others, label, theme, levels = NONE, gaps = NONE, blocks = NONE, pools = NONE, trades = NONE }: Props) {
   const C: Inks = INKS[theme], compareColours = compareInks(C)
   const frame = useRef<HTMLElement>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -322,6 +326,7 @@ export default function ProChart({ s, minutes = null, future, prevClose = null, 
       key.series.attachPrimitive(layer.current)
       if (studies.includes('profile')) key.series.attachPrimitive(new Profile(C, volumeByPrice(sl(p.l), sl(p.h), sl(p.v))))
       if (minutes && prevClose != null) key.series.createPriceLine({ price: prevClose, color: C.text, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: 'Previous close' })
+      if (blocks.length || pools.length) key.series.attachPrimitive(new BlockPainter(C, blocks, pools, dates[dates.length - 1]))
       if (levels.length || gaps.length) key.series.attachPrimitive(new Zones(C, levels, gaps, closes[closes.length - 1]))
       if (trades.length && !minutes) {
         const from = String(dates[0])
@@ -410,7 +415,7 @@ export default function ProChart({ s, minutes = null, future, prevClose = null, 
     }
     c.subscribeClick(onPick)
     return () => { c.unsubscribeCrosshairMove(onMove); c.unsubscribeClick(onPick); stage.current = null; layer.current = null }
-  }, [s, minutes, future, prevClose, bars, type, overlays, studies, mode, horizon, others, theme, levels, gaps, trades])
+  }, [s, minutes, future, prevClose, bars, type, overlays, studies, mode, horizon, others, theme, levels, gaps, blocks, pools, trades])
 
   const chg = legend?.prev && legend.c != null ? legend.c / legend.prev - 1 : null
   const save = () => {

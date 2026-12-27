@@ -3,6 +3,7 @@ import { AlertsPanel, LevelsPanel, PracticePanel, RulePanel } from './Dock'
 import ProChart, { type Kind, type Mode, type Overlay, type Study } from './ProChart'
 import { loadSeries, suggest, type Meta, type Row, type Series } from '../lib/data'
 import { STEPS, clock, dayAndClock, isoDay, loadMinutes, stepName, view as minuteView, type Minutes, type Span, type Step } from '../lib/minutes'
+import { findBlocks } from '../lib/blocks'
 import { findGaps, findLevels } from '../lib/levels'
 import { testRule, type RuleKey } from '../lib/rules'
 import { INKS, compareInks, type Theme } from '../lib/theme'
@@ -17,7 +18,7 @@ const OVERLAYS: { k: Overlay; label: string }[] = [
 ]
 const STUDIES: { k: Study; label: string }[] = [{ k: 'volume', label: 'Volume' }, { k: 'profile', label: 'Volume by price' }, { k: 'rsi', label: 'RSI (14)' }, { k: 'macd', label: 'MACD' }]
 const MAX = 60
-const DOCK = [['list', 'Companies'], ['levels', 'Levels'], ['rules', 'Test'], ['practice', 'Practice'], ['alerts', 'Alerts']] as const
+const DOCK = [['list', 'Companies'], ['levels', 'Blocks'], ['rules', 'Test'], ['practice', 'Practice'], ['alerts', 'Alerts']] as const
 type Dock = typeof DOCK[number][0]
 
 export function LiveTag({ meta, date }: { meta: Meta | null; date: string }) {
@@ -42,7 +43,7 @@ interface Props {
 export default function Workspace({ meta, rows, symbol, onOpen, watch, theme, alerts, practice }: Props) {
   const compareColours = compareInks(INKS[theme])
   const [dock, setDock] = usePref<Dock>('tl.dock', 'list')
-  const [show, setShow] = usePref('tl.zones', { levels: false, gaps: false })
+  const [show, setShow] = usePref('tl.marks', { blocks: true, levels: false, gaps: false })
   const [rule, setRule] = useState<RuleKey | null>(null)
   const [s, setS] = useState<Series | null>(null)
   const [error, setError] = useState('')
@@ -144,10 +145,12 @@ export default function Workspace({ meta, rows, symbol, onOpen, watch, theme, al
 
   // Levels and gaps come from the candles on screen, or from the ones already shown during a replay.
   const zones = useMemo(() => {
-    if (!s || mode === 'compare' || (dock !== 'levels' && !show.levels && !show.gaps)) return { levels: [], gaps: [] }
+    if (!s || mode === 'compare' || (dock !== 'levels' && !show.blocks && !show.levels && !show.gaps)) return { levels: [], gaps: [], blocks: [], pools: [] }
     const b = cut?.bars ?? intraday?.bars ?? s, n = Math.min(cut ? at! : intraday?.show ?? bars, b.c.length), k = b.c.length - n
     const x = { t: b.t.slice(k), o: b.o.slice(k), h: b.h.slice(k), l: b.l.slice(k), c: b.c.slice(k) }
-    return { levels: findLevels(x, n < 90 ? 3 : 5), gaps: findGaps(x) }
+    // Blocks also look further back than the screen, because an old one can still matter.
+    const far = Math.max(b.c.length - Math.max(n, 250), 0), y = { t: b.t.slice(far), o: b.o.slice(far), h: b.h.slice(far), l: b.l.slice(far), c: b.c.slice(far) }
+    return { levels: findLevels(x, n < 90 ? 3 : 5), gaps: findGaps(x), ...findBlocks(y) }
   }, [s, mode, dock, show, cut, intraday, at, bars])
   const none = useMemo(() => [], [])
   const result = useMemo(() => rule && s ? testRule(rule, s) : null, [rule, s])
@@ -238,7 +241,7 @@ export default function Workspace({ meta, rows, symbol, onOpen, watch, theme, al
             )}
 
             {noMinutes && <p className="wait">There are no minute prices for {s.s} right now, so this is the daily chart. They return with the next price update.</p>}
-            <ProChart s={s} minutes={cut?.bars ?? intraday?.bars} future={cut?.future} prevClose={span === '1D' ? intraday?.prev : null} bars={cut ? at! : intraday?.show ?? bars} type={type} overlays={overlays} studies={studies} mode={mode} horizon={horizon} others={mode === 'compare' ? others : none} theme={theme} levels={show.levels ? zones.levels : none} gaps={show.gaps ? zones.gaps : none} trades={trades}
+            <ProChart s={s} minutes={cut?.bars ?? intraday?.bars} future={cut?.future} prevClose={span === '1D' ? intraday?.prev : null} bars={cut ? at! : intraday?.show ?? bars} type={type} overlays={overlays} studies={studies} mode={mode} horizon={horizon} others={mode === 'compare' ? others : none} theme={theme} levels={show.levels ? zones.levels : none} gaps={show.gaps ? zones.gaps : none} blocks={show.blocks ? zones.blocks : none} pools={show.blocks ? zones.pools : none} trades={trades}
               label={mode === 'compare' ? `Percent change of ${[s.s, ...cmpSyms].join(', ')}` : mode === 'minutes' && intraday ? `${s.n}, ${stepName(steps[span])} candles` : `${s.n} daily prices`} />
 
             {intraday && (
@@ -335,7 +338,7 @@ export default function Workspace({ meta, rows, symbol, onOpen, watch, theme, al
           </ul>
           </>}
           {dock !== 'list' && s && view && <>
-            {dock === 'levels' && <LevelsPanel last={cut?.last ?? view.last} levels={zones.levels} gaps={zones.gaps} show={show} onShow={setShow} off={mode === 'compare'} />}
+            {dock === 'levels' && <LevelsPanel last={cut?.last ?? view.last} blocks={zones.blocks} pools={zones.pools} levels={zones.levels} gaps={zones.gaps} show={show} onShow={setShow} off={mode === 'compare'} />}
             {dock === 'rules' && <RulePanel s={s} rule={rule} onRule={setRule} result={result} />}
             {dock === 'practice' && <PracticePanel key={s.s} s={s.s} last={view.last} date={view.date} rows={rows} account={practice.account} onAccount={practice.set} onOpen={onOpen} />}
             {dock === 'alerts' && <AlertsPanel key={s.s} s={s.s} last={view.last} list={alerts.list} onAdd={alerts.add} onRemove={alerts.remove} onOpen={onOpen} />}

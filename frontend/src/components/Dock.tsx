@@ -4,14 +4,17 @@ import type { Gap, Level } from '../lib/levels'
 import { RULES, COST, type Result, type RuleKey } from '../lib/rules'
 import { STAKE, blank, place, problem, type Account } from '../lib/practice'
 import type { Alert } from '../lib/alerts'
+import type { Block, Pool } from '../lib/blocks'
+import { BlockList } from './Candles'
 import { money, pct, shortDate, tone } from '../lib/format'
 import { dayAndClock } from '../lib/minutes'
 
 const when = (t: string | number) => typeof t === 'number' ? dayAndClock(t) : shortDate(t)
 const signed = (v: number) => `${v >= 0 ? '+' : '−'}${money(Math.abs(v))}`
 
-export function LevelsPanel({ last, levels, gaps, show, onShow, off }: {
-  last: number; levels: Level[]; gaps: Gap[]; show: { levels: boolean; gaps: boolean }; onShow: (v: { levels: boolean; gaps: boolean }) => void; off: boolean
+interface Marks { blocks: boolean; levels: boolean; gaps: boolean }
+export function LevelsPanel({ last, blocks, pools, levels, gaps, show, onShow, off }: {
+  last: number; blocks: Block[]; pools: Pool[]; levels: Level[]; gaps: Gap[]; show: Marks; onShow: (v: Marks) => void; off: boolean
 }) {
   if (off) return <p className="dk-empty">Levels are for one company at a time. Leave the comparison to see them.</p>
   const above = levels.filter(l => l.price > last), below = levels.filter(l => l.price <= last)
@@ -20,6 +23,8 @@ export function LevelsPanel({ last, levels, gaps, show, onShow, off }: {
   )
   return (
     <>
+      <label className="dk-switch"><input type="checkbox" checked={show.blocks} onChange={e => onShow({ ...show, blocks: e.target.checked })} />Draw order blocks and liquidity</label>
+      <BlockList blocks={blocks} pools={pools} price={money} />
       <label className="dk-switch"><input type="checkbox" checked={show.levels} onChange={e => onShow({ ...show, levels: e.target.checked })} />Draw levels on the chart</label>
       <p className="dk-help">Prices where this stock turned around at least twice in the candles on screen. Change the range and they are found again.</p>
       <ul className="dk-levels">

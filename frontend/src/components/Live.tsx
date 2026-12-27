@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import Candles from './Candles'
+import { usePref } from './Workspace'
 import { Feed, MARKETS, type State } from '../lib/live'
 import { INKS, type Theme } from '../lib/theme'
 
@@ -15,9 +17,34 @@ function heat(theme: Theme, v: number): [number, number, number] {
   return [0, 1, 2].map(i => x[i] + (y[i] - x[i]) * k) as [number, number, number]
 }
 
+/** Gold and crypto: candles with order blocks, or the order book itself. */
 export default function Live({ symbol, theme }: { symbol: string; theme: Theme }) {
   const m = MARKETS.find(x => x.s === symbol) ?? MARKETS[0]
-  const canvas = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null), frame = useRef<HTMLDivElement>(null)
+  const [what, setWhat] = usePref<'blocks' | 'book'>('tl.live', 'blocks')
+  const frame = useRef<HTMLDivElement>(null)
+  return (
+    <main className="live-page">
+      <h1>Gold and crypto, live</h1>
+      <div className="live-frame" ref={frame}>
+        <div className="toolbar">
+          <nav className="seg" aria-label="Market">{MARKETS.map(x => <a key={x.s} href={`#/live/${x.s}`} aria-current={x.s === m.s ? 'page' : undefined}>{x.name}</a>)}</nav>
+          <div className="seg" role="group" aria-label="View"><button aria-pressed={what === 'blocks'} onClick={() => setWhat('blocks')}>Order blocks</button><button aria-pressed={what === 'book'} onClick={() => setWhat('book')}>Order book</button></div>
+          {document.fullscreenEnabled && <button className="tb" onClick={() => { if (document.fullscreenElement) document.exitFullscreen(); else frame.current?.requestFullscreen() }}>Full screen</button>}
+        </div>
+        {what === 'blocks' ? <Candles m={m} theme={theme} digits={m.s === 'BTCUSDT' ? 1 : 2} /> : <OrderBook m={m} theme={theme} />}
+      </div>
+      <div className="live-about">
+        <p><b>What this is.</b> The {m.name.toLowerCase()} perpetual contract ({m.s}) on Binance. It follows the price of {m.name.toLowerCase()}, but it is a contract on one exchange, not the whole market.</p>
+        {what === 'blocks' ? <p><b>How blocks are found.</b> By fixed rules, from finished candles only. They describe what price did. They do not say what it will do next.</p>
+          : <p><b>What it covers.</b> The nearest 1,000 prices on each side, from the moment you open the page. Waiting orders can be cancelled at any time, so a big one is not a promise.</p>}
+        <p><b>Your connection.</b> Your browser talks to Binance directly, so Binance can see your IP address. TrendLens receives and stores nothing from this page.</p>
+      </div>
+    </main>
+  )
+}
+
+function OrderBook({ m, theme }: { m: typeof MARKETS[number]; theme: Theme }) {
+  const canvas = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null)
   const feed = useRef<Feed | null>(null), mouse = useRef<{ x: number; y: number } | null>(null), centre = useRef(0)
   const [state, setState] = useState<State>('connecting')
   const [span, setSpan] = useState(2)
@@ -164,21 +191,12 @@ export default function Live({ symbol, theme }: { symbol: string; theme: Theme }
     return b > 0.6 ? 'Buyers are in more of a hurry.' : b < 0.4 ? 'Sellers are in more of a hurry.' : 'Buying and selling are close to even.'
   }, [now])
   return (
-    <main className="live-page">
-      <div className="live-top">
-        <div>
-          <h1>Live order book</h1>
-          <p className="lede">{theme === 'paper' ? 'Dark' : 'Bright'} bands are prices where many orders are waiting. Watch the price reach them, and see whether they hold or vanish.</p>
-        </div>
-        <p className={`live-state ${state}`} role="status">{state === 'live' ? 'Live from Binance' : state === 'connecting' ? 'Connecting to Binance' : state === 'retrying' ? 'Connection lost, trying again' : 'Binance cannot be reached'}</p>
-      </div>
-      <div className="live-frame" ref={frame}>
+    <>
         <div className="toolbar">
-          <nav className="seg" aria-label="Market">{MARKETS.map(x => <a key={x.s} href={`#/live/${x.s}`} aria-current={x.s === m.s ? 'page' : undefined}>{x.name}</a>)}</nav>
           <div className="seg" role="group" aria-label="Time shown">{SPANS.map(([v, l]) => <button key={v} aria-pressed={span === v} onClick={() => setSpan(v)}>{l}</button>)}</div>
           <div className="seg" role="group" aria-label="Prices shown"><button aria-pressed={!near} onClick={() => { centre.current = 0; setNear(false) }}>Wide</button><button aria-pressed={near} onClick={() => { centre.current = 0; setNear(true) }}>Close up</button></div>
           <label className="live-check"><input type="checkbox" checked={big} onChange={e => setBig(e.target.checked)} />Biggest trades</label>
-          {document.fullscreenEnabled && <button className="tb" onClick={() => { if (document.fullscreenElement) document.exitFullscreen(); else frame.current?.requestFullscreen() }}>Full screen</button>}
+          <p className={`live-state ${state}`} role="status">{state === 'live' ? 'Live from Binance' : state === 'connecting' ? 'Connecting to Binance' : state === 'retrying' ? 'Connection lost, trying again' : 'Binance cannot be reached'}</p>
         </div>
         <div className="live-body">
           <div className="live-box" ref={box} onPointerMove={e => { const r = box.current!.getBoundingClientRect(); mouse.current = { x: e.clientX - r.left, y: e.clientY - r.top } }} onPointerLeave={() => { mouse.current = null }}>
@@ -190,6 +208,7 @@ export default function Live({ symbol, theme }: { symbol: string; theme: Theme }
             <p className="live-price">{now ? price((now.bid + now.ask) / 2) : '–'}</p>
             {now && <>
               <p className="live-note">Best buyer {price(now.bid)}, best seller {price(now.ask)}</p>
+              <p className="live-note">{theme === 'paper' ? 'Dark' : 'Bright'} bands are prices where many orders are waiting.</p>
               <h3>Last minute</h3>
               <div className="live-split" aria-hidden="true"><span style={{ width: `${now.buy + now.sell ? now.buy / (now.buy + now.sell) * 100 : 50}%` }} /></div>
               <p className="live-ends"><span className="up">{amount(now.buy)} bought</span><span className="down">{amount(now.sell)} sold</span></p>
@@ -201,12 +220,6 @@ export default function Live({ symbol, theme }: { symbol: string; theme: Theme }
             </>}
           </aside>
         </div>
-      </div>
-      <div className="live-about">
-        <p><b>What this is.</b> The {m.name.toLowerCase()} perpetual contract ({m.s}) on Binance. It follows the price of {m.name.toLowerCase()}, but it is a contract on one exchange, not the whole market.</p>
-        <p><b>What it covers.</b> The nearest 1,000 prices on each side, from the moment you open the page. Earlier minutes show only the price range. Waiting orders can be cancelled at any time, so a big one is not a promise.</p>
-        <p><b>Your connection.</b> Your browser talks to Binance directly, so Binance can see your IP address. TrendLens receives and stores nothing from this page.</p>
-      </div>
-    </main>
+    </>
   )
 }

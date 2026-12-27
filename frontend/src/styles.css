@@ -613,3 +613,12 @@ html { scrollbar-color: var(--grid-major) var(--paper); } .hero p, .dk-help, .dk
 [data-theme='blueprint'] input[type='range']::-moz-range-track { height: 6px; border-radius: 3px; background: var(--grid-major); }
 [data-theme='blueprint'] input[type='range']::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; background: var(--pencil); border: 3px solid var(--sheet); box-shadow: 0 0 0 1.5px var(--pencil); }
 [data-theme='blueprint'] input[type='range']::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--pencil); border: 3px solid var(--sheet); box-shadow: 0 0 0 1.5px var(--pencil); }
+
+/* Order blocks */
+.live-page > h1 { margin-bottom: 4px; }
+.candle-box { position: absolute; inset: 0; } .live-box.candles { cursor: default; } .live-box.candles .live-wait { z-index: 3; background: var(--sheet); max-width: none; justify-items: center; }
+.live-page .toolbar + .toolbar { margin-top: 0; }
+.bk-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.bk-list li { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 8px 0; border-bottom: 1px solid var(--grid); font-size: 14px; }
+.bk-list em { font-style: normal; font-variant-numeric: tabular-nums; } .bk-list span { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+.bk-help { margin: 14px 0 22px; font-size: 14px; } .bk-help summary { cursor: pointer; color: var(--pencil); } .bk-help p { margin: 8px 0 0; line-height: 1.45; color: var(--muted); } .bk-help b { color: var(--ink); }
