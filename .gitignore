@@ -50,3 +50,6 @@ AGENTS.md
 .superpowers/
 .github/copilot-instructions.md
 frontend/.test/
+
+# Candles written for the order-block test
+blocktest/

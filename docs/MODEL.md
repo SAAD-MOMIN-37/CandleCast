@@ -112,6 +112,39 @@ Fitted on the twelve validation months only:
 Over 3,648 companies the model's edge over the rule is 0.25%: slightly better a day and 60 days ahead, slightly worse at 20
 and 30. Before calibration the range held 75% of the time; the stretch took it to 83%.
 
+## Do order blocks work?
+
+This is separate from the forecast model. `frontend/scripts/test-blocks.ts` runs the code that draws the blocks over the
+daily candles of the companies on the site, one candle at a time, and follows what price did the first time it came back
+within 60 trading days. The rules were fixed before the first run:
+
+- **Bounce:** a close one typical candle (14-day average) clear of the near edge, before a close beyond the far edge,
+  within 20 days of the touch. Unclear cases stay in the total.
+- **Trade:** in at the next open, out at the close ten days later, before costs.
+- **Another day:** a made-up block of the same size and distance, in typical candles, on a random day of the same stock
+  within a year.
+- **Another price:** the real block moved half to one and a half of its heights up or down, on the same day.
+
+| | Returns | Bounce | Another day | Difference (95% range) | Trade | Trade, another day |
+|---|---|---|---|---|---|---|
+| Order blocks | 487,317 | 46.6% | 46.2% | +0.3 points (-0.2 to +0.9) | -0.03% | +0.14% |
+| Breaker blocks | 505,733 | 44.2% | 43.6% | +0.6 points (-0.2 to +1.4) | -0.07% | 0.00% |
+
+The ranges come from redrawing whole months, because stocks move together. Both include zero.
+
+Against **another price**, order blocks look 0.9 points better (0.7 to 1.2). That comparison is slightly unfair: made-up
+blocks put through the same procedure also come out 0.5 points ahead of their moved copies, so more than half of the lead comes from the method. Breaker blocks show no lead there (0.0, from -0.6 to +0.6).
+
+Not covered: gold, crypto, shorter candles, blocks marked by hand, and blocks combined with other signals. Companies that
+were delisted before December 2026 are missing, from the real and the made-up blocks alike.
+
+```bash
+python training/export_candles.py prices.parquet frontend/public/data/index.json blocktest
+cd frontend && npx esbuild scripts/test-blocks.ts --bundle --platform=node --format=cjs --outfile=../blocktest/test-blocks.cjs
+for p in 0 1 2 3; do node ../blocktest/test-blocks.cjs ../blocktest $p 4 & done; wait
+cd .. && python training/score_blocks.py blocktest frontend/src/lib/blocks-test.json
+```
+
 ## Limits
 
 - **No direction.** The middle line missed by 15.4% on average and "no change" by 15.2%, and it called the direction right less than

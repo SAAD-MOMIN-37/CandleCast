@@ -1,0 +1,283 @@
+{
+ "from": "2010-04",
+ "to": "2026-11",
+ "companies": 3523,
+ "groups": [
+  {
+   "kind": "order",
+   "side": "all",
+   "touches": 487317,
+   "real": {
+    "bounce": 46.6,
+    "fail": 52.3,
+    "gain": -0.03
+   },
+   "price": {
+    "bounce": 45.6,
+    "fail": 53.4,
+    "gain": -0.03
+   },
+   "day": {
+    "bounce": 46.2,
+    "fail": 52.4,
+    "gain": 0.14
+   },
+   "vs_price": {
+    "bounce": [
+     0.94,
+     0.65,
+     1.22
+    ],
+    "gain": [
+     -0.0,
+     -0.05,
+     0.05
+    ]
+   },
+   "vs_day": {
+    "bounce": [
+     0.33,
+     -0.17,
+     0.86
+    ],
+    "gain": [
+     -0.17,
+     -0.28,
+     -0.05
+    ]
+   },
+   "years_ahead": 17,
+   "years": 17
+  },
+  {
+   "kind": "order",
+   "side": "bullish",
+   "touches": 256579,
+   "real": {
+    "bounce": 48.8,
+    "fail": 50.2,
+    "gain": 0.29
+   },
+   "price": {
+    "bounce": 47.8,
+    "fail": 51.3,
+    "gain": 0.28
+   },
+   "day": {
+    "bounce": 48.4,
+    "fail": 50.2,
+    "gain": 0.5
+   },
+   "vs_price": {
+    "bounce": [
+     0.96,
+     0.55,
+     1.36
+    ],
+    "gain": [
+     0.01,
+     -0.06,
+     0.1
+    ]
+   },
+   "vs_day": {
+    "bounce": [
+     0.42,
+     -0.2,
+     1.03
+    ],
+    "gain": [
+     -0.21,
+     -0.35,
+     -0.05
+    ]
+   },
+   "years_ahead": 16,
+   "years": 17
+  },
+  {
+   "kind": "order",
+   "side": "bearish",
+   "touches": 230738,
+   "real": {
+    "bounce": 44.1,
+    "fail": 54.7,
+    "gain": -0.4
+   },
+   "price": {
+    "bounce": 43.2,
+    "fail": 55.7,
+    "gain": -0.37
+   },
+   "day": {
+    "bounce": 43.9,
+    "fail": 54.6,
+    "gain": -0.25
+   },
+   "vs_price": {
+    "bounce": [
+     0.87,
+     0.46,
+     1.26
+    ],
+    "gain": [
+     -0.03,
+     -0.08,
+     0.03
+    ]
+   },
+   "vs_day": {
+    "bounce": [
+     0.16,
+     -0.51,
+     0.83
+    ],
+    "gain": [
+     -0.15,
+     -0.28,
+     -0.03
+    ]
+   },
+   "years_ahead": 16,
+   "years": 17
+  },
+  {
+   "kind": "breaker",
+   "side": "all",
+   "touches": 505733,
+   "real": {
+    "bounce": 44.2,
+    "fail": 54.6,
+    "gain": -0.07
+   },
+   "price": {
+    "bounce": 44.2,
+    "fail": 54.7,
+    "gain": -0.05
+   },
+   "day": {
+    "bounce": 43.6,
+    "fail": 54.9,
+    "gain": -0.0
+   },
+   "vs_price": {
+    "bounce": [
+     -0.04,
+     -0.62,
+     0.57
+    ],
+    "gain": [
+     -0.01,
+     -0.15,
+     0.13
+    ]
+   },
+   "vs_day": {
+    "bounce": [
+     0.58,
+     -0.22,
+     1.41
+    ],
+    "gain": [
+     -0.07,
+     -0.25,
+     0.14
+    ]
+   },
+   "years_ahead": 8,
+   "years": 17
+  },
+  {
+   "kind": "breaker",
+   "side": "bullish",
+   "touches": 237849,
+   "real": {
+    "bounce": 47.7,
+    "fail": 51.1,
+    "gain": 0.3
+   },
+   "price": {
+    "bounce": 47.6,
+    "fail": 51.4,
+    "gain": 0.28
+   },
+   "day": {
+    "bounce": 46.9,
+    "fail": 51.5,
+    "gain": 0.43
+   },
+   "vs_price": {
+    "bounce": [
+     0.07,
+     -0.56,
+     0.69
+    ],
+    "gain": [
+     0.02,
+     -0.13,
+     0.2
+    ]
+   },
+   "vs_day": {
+    "bounce": [
+     0.81,
+     0.03,
+     1.58
+    ],
+    "gain": [
+     -0.13,
+     -0.31,
+     0.06
+    ]
+   },
+   "years_ahead": 6,
+   "years": 17
+  },
+  {
+   "kind": "breaker",
+   "side": "bearish",
+   "touches": 267884,
+   "real": {
+    "bounce": 41.0,
+    "fail": 57.6,
+    "gain": -0.4
+   },
+   "price": {
+    "bounce": 41.3,
+    "fail": 57.6,
+    "gain": -0.34
+   },
+   "day": {
+    "bounce": 40.7,
+    "fail": 57.9,
+    "gain": -0.38
+   },
+   "vs_price": {
+    "bounce": [
+     -0.25,
+     -0.93,
+     0.42
+    ],
+    "gain": [
+     -0.06,
+     -0.2,
+     0.08
+    ]
+   },
+   "vs_day": {
+    "bounce": [
+     0.33,
+     -0.68,
+     1.36
+    ],
+    "gain": [
+     -0.02,
+     -0.28,
+     0.27
+    ]
+   },
+   "years_ahead": 7,
+   "years": 17
+  }
+ ]
+}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CandlestickSeries, ColorType, createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from 'lightweight-charts'
 import { findBlocks, blockName, type Block, type Pool } from '../lib/blocks'
 import { BlockPainter } from '../lib/blockPainter'
+import tested from '../lib/blocks-test.json'
 import type { Market } from '../lib/live'
 import { INKS, type Theme } from '../lib/theme'
 
@@ -94,6 +95,23 @@ export default function Candles({ m, theme, digits }: { m: Market; theme: Theme;
   )
 }
 
+/** What the test on past prices found (training/score_blocks.py). */
+function Tested() {
+  const rows = [['Order block', tested.groups.find(g => g.kind === 'order' && g.side === 'all')!], ['Breaker block', tested.groups.find(g => g.kind === 'breaker' && g.side === 'all')!]] as const
+  const total = rows.reduce((a, [, g]) => a + g.touches, 0)
+  return (
+    <section className="bk-test">
+      <h3>Do they work? We checked</h3>
+      <p>When price came back, how often did it bounce before closing through the block?</p>
+      <table>
+        <thead><tr><th scope="col"><span className="sr">Kind</span></th><th scope="col">Real</th><th scope="col">Made up</th></tr></thead>
+        <tbody>{rows.map(([name, g]) => <tr key={name}><th scope="row">{name}</th><td>{g.real.bounce}%</td><td>{g.day.bounce}%</td></tr>)}</tbody>
+      </table>
+      <p>Almost no difference, so a block alone is not a reason to buy or sell. Made-up blocks have the same size and distance, on random days. Tested on daily candles of {tested.companies.toLocaleString('en-US')} US stocks since 2010: {total.toLocaleString('en-US')} returns to a block. Gold, crypto and shorter candles were not tested.</p>
+    </section>
+  )
+}
+
 export function BlockList({ blocks, pools, price }: { blocks: Block[]; pools: Pool[]; price: (v: number) => string }) {
   const open = pools.filter(q => !q.taken)
   return (
@@ -101,11 +119,12 @@ export function BlockList({ blocks, pools, price }: { blocks: Block[]; pools: Po
       {blocks.length ? <ul className="bk-list">{blocks.map(b => <li key={`${b.from}${b.up}${b.breaker}`}><b className={b.up ? 'up' : 'down'}>{blockName(b)}</b><em>{price(b.low)} – {price(b.high)}</em><span>{b.tested ? 'Price has come back to it' : 'Not touched yet'}</span></li>)}</ul>
         : <p className="dk-empty">No open order block in these candles.</p>}
       {open.length > 0 && <><h3>Liquidity</h3><ul className="bk-list">{open.map(q => <li key={`${q.price}${q.above}`}><b>{price(q.price)}</b><em>{q.count} equal {q.above ? 'highs' : 'lows'}</em></li>)}</ul></>}
+      <Tested />
       <details className="bk-help"><summary>What these mean</summary>
         <p><b>Order block:</b> the last candle against the move, just before price broke an earlier high or low.</p>
         <p><b>Breaker block:</b> an order block that price closed right through. It now counts for the other side.</p>
         <p><b>Liquidity:</b> highs or lows at almost the same price, where stop orders tend to gather.</p>
-        <p>These follow fixed rules, so they can differ from blocks you mark by hand. They have not been tested as signals.</p>
+        <p>These follow fixed rules, so they can differ from blocks you mark by hand.</p>
       </details>
     </>
   )

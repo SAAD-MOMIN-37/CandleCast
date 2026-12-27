@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { check } from '../src/lib/alerts'
-import { findBlocks } from '../src/lib/blocks'
+import { dice, touch } from '../scripts/test-blocks'
+import { findBlocks, scan } from '../src/lib/blocks'
 import { Book, niceStep } from '../src/lib/book'
 import { findGaps, findLevels } from '../src/lib/levels'
 import { blank, place, problem, STAKE } from '../src/lib/practice'
@@ -132,4 +133,24 @@ test('hairline candles in a quiet market do not become blocks', () => {
   const x = drawn([...story, ...tiny]), k = story.length
   for (let i = k; i < x.c.length; i++) { x.h[i] = Math.max(x.o[i], x.c[i]); x.l[i] = Math.min(x.o[i], x.c[i]) }
   assert.ok(findBlocks(x).blocks.every(b => (b.from as number) < k))
+})
+
+test('no block ever depends on a later candle', () => {
+  const roll = dice(7), rows: [number, number][] = []
+  let p = 100
+  for (let i = 0; i < 400; i++) { const q = p * (1 + (roll() - 0.5) * 0.06); rows.push([p, q]); p = q }
+  const x = drawn(rows), log = (n: number) => { const out: string[] = []; scan({ t: x.t.slice(0, n), o: x.o.slice(0, n), h: x.h.slice(0, n), l: x.l.slice(0, n), c: x.c.slice(0, n) }, (b, i) => out.push(`${i} ${b.from} ${b.up} ${b.breaker}`)); return out }
+  const whole = log(400)
+  assert.ok(whole.length > 20)
+  for (const n of [60, 133, 250, 399]) assert.deepEqual(log(n), whole.filter(e => +e.split(' ')[0] < n))
+})
+
+test('the history test scores a bounce, a fail and a block price never reached', () => {
+  const bars = (cs: number[]) => ({ t: cs.map((_, i) => i), o: cs, h: cs.map(c => c + 0.1), l: cs.map(c => c - 0.1), c: cs })
+  const flat = (v: number) => Array(30).fill(v)
+  assert.equal(touch(bars([12, 11, 10, 11.5, ...flat(12)]), 0, true, 9, 10, 1)?.result, 1)
+  assert.equal(touch(bars([12, 11, 10, 8.5, ...flat(12)]), 0, true, 9, 10, 1)?.result, -1)
+  assert.equal(touch(bars([12, 11, 10, 9.5, ...flat(9.5)]), 0, true, 9, 10, 1)?.result, 0)
+  assert.equal(touch(bars([12, 11, 11, ...flat(12)]), 0, true, 9, 10, 1), null)
+  assert.equal(touch(bars([8, 9, 10, 8.5, ...flat(8)]), 0, false, 10, 11, 1)?.result, 1)
 })

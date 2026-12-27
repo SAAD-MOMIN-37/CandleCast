@@ -103,8 +103,20 @@ past; they have not been tested as signals.
 
 An **order block** is the last candle against the move, just before price closed beyond an earlier turning point. If price
 later closes right through it, it becomes a **breaker block** and counts for the other side. **Liquidity** is two or more
-highs or lows at almost the same price. The rules are fixed, so they can differ from blocks marked by hand, and they have
-not been tested as signals.
+highs or lows at almost the same price. The rules are fixed, so they can differ from blocks marked by hand, and they are
+not a signal to buy or sell.
+
+**Do they work?** We checked every order and breaker block in the daily history of 3,523 US stocks since 2010, using the same
+code that draws them. When price came back to a block, how often did it bounce before closing through it?
+
+| | Times price came back | Real blocks | Made-up blocks |
+|---|---|---|---|
+| Order blocks | 487,317 | 46.6% | 46.2% |
+| Breaker blocks | 505,733 | 44.2% | 43.6% |
+
+Made-up blocks have the same size and distance from the price, on random days. The difference is within what chance
+produces, and trading order blocks for ten days did slightly worse than trading the made-up ones. The app shows this next
+to the blocks. [How it was tested](docs/MODEL.md#do-order-blocks-work)
 
 ### Live order book
 

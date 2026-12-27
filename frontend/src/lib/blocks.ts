@@ -13,17 +13,19 @@ type When = string | number
 export interface Block { up: boolean; breaker: boolean; low: number; high: number; from: When; since: When; tested: boolean }
 export interface Pool { price: number; above: boolean; from: When; to: When; count: number; taken: boolean }
 
-export function findBlocks(x: Candles, reach = 3, keep = 5): { blocks: Block[]; pools: Pool[] } {
-  const n = x.c.length
-  if (n < reach * 2 + 15) return { blocks: [], pools: [] }
-  type B = Block & { done: boolean }
-  type P = { price: number; above: boolean; first: number; last: number; count: number; taken: number }
-  const found: B[] = [], pools: P[] = []
+type B = Block & { done: boolean }
+type P = { price: number; above: boolean; first: number; last: number; count: number; taken: number }
+
+/** Read every candle in order. `on` hears of each block the moment it forms or turns into a breaker, with the size of a
+ *  typical candle at that time; the history test in scripts/test-blocks.ts listens to it. */
+export function scan(x: Candles, on?: (b: Block, i: number, typical: number) => void, reach = 3): { found: B[]; pools: P[] } {
+  const n = x.c.length, pools: P[] = []
+  let found: B[] = []
   let hi = -1, lo = -1       // the latest turning points that have not been closed beyond
   const range = (i: number) => i ? Math.max(x.h[i], x.c[i - 1]) - Math.min(x.l[i], x.c[i - 1]) : x.h[0] - x.l[0]
-  let usual = 0, move = 0      // the typical candle over the whole chart, and over the last 14
-  for (let i = 0; i < n; i++) usual += range(i) / n
-  for (let i = 0; i < 14; i++) move += range(i) / 14
+  const sums = [0]             // running total of candle sizes, so any average so far is one subtraction
+  for (let i = 0; i < n; i++) sums.push(sums[i] + range(i))
+  const typical = (i: number, over: number) => (sums[i + 1] - sums[Math.max(i + 1 - over, 0)]) / Math.min(i + 1, over)
   const turn = (s: number, high: boolean) => {
     for (let j = s - reach; j <= s + reach; j++) if (j !== s) {
       const past = high ? x.h[j] - x.h[s] : x.l[s] - x.l[j]
@@ -32,12 +34,12 @@ export function findBlocks(x: Candles, reach = 3, keep = 5): { blocks: Block[]; 
     return true
   }
   for (let i = reach * 2; i < n; i++) {
-    if (i >= 14) move += (range(i) - range(i - 14)) / 14
-    const near = move * 0.25, close = x.c[i]
+    const move = typical(i, 14), near = move * 0.25, close = x.c[i]
+    if (i % 200 === 0) found = found.filter(b => !b.done)
     for (const b of found) if (!b.done) {
       const through = b.up ? close < b.low : close > b.high
       if (through && b.breaker) b.done = true
-      else if (through) { b.breaker = true; b.up = !b.up; b.since = x.t[i]; b.tested = false }
+      else if (through) { b.breaker = true; b.up = !b.up; b.since = x.t[i]; b.tested = false; on?.(b, i, move) }
       else if (b.up ? x.l[i] <= b.high : x.h[i] >= b.low) b.tested = true
     }
     const s = i - reach
@@ -61,11 +63,20 @@ export function findBlocks(x: Candles, reach = 3, keep = 5): { blocks: Block[]; 
       // The move away has to be at least one typical candle, or it was only a drift.
       if (!against || (up ? close - x.l[j] : x.h[j] - close) < move) continue
       // Quiet hours, such as a weekend in gold, leave hairline candles that mean nothing.
-      if (x.h[j] - x.l[j] < usual * 0.25) continue
+      if (x.h[j] - x.l[j] < typical(i, 500) * 0.25) continue
       if (found.some(b => !b.done && !b.breaker && b.from === x.t[j])) continue
-      found.push({ up, breaker: false, low: x.l[j], high: x.h[j], from: x.t[j], since: x.t[i], tested: false, done: false })
+      const b = { up, breaker: false, low: x.l[j], high: x.h[j], from: x.t[j], since: x.t[i], tested: false, done: false }
+      found.push(b); on?.(b, i, move)
     }
   }
+  return { found, pools }
+}
+
+/** The open blocks and liquidity nearest to the last price, ready to draw. */
+export function findBlocks(x: Candles, keep = 5): { blocks: Block[]; pools: Pool[] } {
+  const n = x.c.length
+  if (n < 21) return { blocks: [], pools: [] }
+  const { found, pools } = scan(x)
   const now = x.c[n - 1], away = (b: Block) => now > b.high ? now - b.high : now < b.low ? b.low - now : 0
   const picked: Block[] = []
   for (const { done, ...b } of [...found].reverse().sort((p, q) => away(p) - away(q))) {
