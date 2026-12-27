@@ -59,7 +59,7 @@ export function RulePanel({ s, rule, onRule, result }: { s: Series; rule: RuleKe
   const chosen = RULES.find(r => r.k === rule)
   return (
     <>
-      <p className="dk-help">Pick a rule to see how it would have done on {s.s}, next to simply owning the stock.</p>
+      <p className="dk-help">Pick a rule to see how it would have done on {s.s}, next to simply owning the stock. It is a test on past prices, not advice, and nothing is bought or sold.</p>
       <div className="dk-rules" role="group" aria-label="Rules">
         {RULES.map(r => <button key={r.k} aria-pressed={rule === r.k} onClick={() => onRule(rule === r.k ? null : r.k)}>{r.label}</button>)}
       </div>
@@ -76,7 +76,7 @@ export function RulePanel({ s, rule, onRule, result }: { s: Series; rule: RuleKe
             </tbody>
           </table>
           <Curve r={result} />
-          <p className="dk-verdict">{result.trades.length === 0 ? 'The rule never bought in this period.'
+          <p className="dk-verdict">{result.trades.length === 0 ? 'The rule never went in during this period.'
             : <>{result.trades.length} {result.trades.length === 1 ? 'trade' : 'trades'}, {result.wins} at a profit. {result.rule > result.hold ? 'The rule did better than owning the stock' : 'Owning the stock did better'} by {(Math.abs(result.rule - result.hold) * 100).toFixed(1)} points.</>}</p>
           {result.trades.length > 0 && (
             <ul className="dk-trades">
@@ -104,32 +104,32 @@ export function PracticePanel({ s, last, date, rows, account, onAccount, onOpen 
     const why = problem(account, side, s, count, last)
     if (why) { setNote({ bad: true, text: why }); return }
     onAccount(place(account, side, s, count, last, date))
-    setNote({ bad: false, text: `${side === 'buy' ? 'Bought' : 'Sold'} ${count.toLocaleString('en-US')} ${s} at ${money(last)}.` })
+    setNote({ bad: false, text: `${side === 'buy' ? 'Practice buy:' : 'Practice sell:'} ${count.toLocaleString('en-US')} ${s} at ${money(last)}.` })
   }
   return (
     <>
-      <p className="dk-help">Pretend money, real prices. Nothing here is a real order, and it is saved only in this browser.</p>
+      <p className="dk-fake"><b>Practice with fake money.</b> Prices are real, orders are not: nothing is bought or sold. Saved only in this browser.</p>
       <dl className="dk-acct">
-        <div><dt>Account value</dt><dd>{money(worth)}</dd></div>
+        <div><dt>Practice account</dt><dd>{money(worth)}</dd></div>
         <div><dt>Since you started</dt><dd className={tone(worth - STAKE)}>{signed(worth - STAKE)}</dd></div>
-        <div><dt>Cash</dt><dd>{money(account.cash)}</dd></div>
+        <div><dt>Fake cash</dt><dd>{money(account.cash)}</dd></div>
       </dl>
       <form className="dk-order" onSubmit={e => e.preventDefault()}>
         <label htmlFor="pt-n">Shares of {s}</label>
         <input id="pt-n" inputMode="numeric" value={n} onChange={e => { setN(e.target.value.replace(/[^\d]/g, '')); setNote(null) }} />
         <p>{count > 0 ? `${money(count * last)} at ${money(last)} each` : `${money(last)} each`}</p>
-        <button type="button" className="buy" onClick={() => send('buy')}>Buy</button>
-        <button type="button" className="sell" onClick={() => send('sell')}>Sell</button>
+        <button type="button" className="buy" onClick={() => send('buy')}>Practice buy</button>
+        <button type="button" className="sell" onClick={() => send('sell')}>Practice sell</button>
       </form>
       <p className={`dk-note${note?.bad ? ' bad' : ''}`} role="status">{note?.text}</p>
-      <h3>You own</h3>
+      <h3>Practice shares</h3>
       {held.length ? (
         <ul className="dk-held">
           {held.map(h => (
             <li key={h.k}><button onClick={() => onOpen(h.k)}><b>{h.k}</b><span>{h.n.toLocaleString('en-US')} at {money(h.cost)}</span><em className={tone(h.now - h.cost)}>{signed((h.now - h.cost) * h.n)}</em></button></li>
           ))}
         </ul>
-      ) : <p className="dk-empty">Nothing yet. Buy a few shares to start.</p>}
+      ) : <p className="dk-empty">Nothing yet. Make a practice buy to start.</p>}
       {account.log.length > 0 && (
         <>
           <h3>Journal</h3>

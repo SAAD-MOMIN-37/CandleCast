@@ -4,10 +4,10 @@ import { rsi, sma } from './indicators'
 
 export type RuleKey = 'cross' | 'trend' | 'breakout' | 'dip'
 export const RULES: { k: RuleKey; label: string; how: string }[] = [
-  { k: 'cross', label: 'Average crossover', how: 'Buy when the 20-day average rises above the 50-day. Sell when it falls below.' },
+  { k: 'cross', label: 'Average crossover', how: 'In when the 20-day average rises above the 50-day. Out when it falls below.' },
   { k: 'trend', label: 'Above the 200-day', how: 'Own the stock while it closes above its 200-day average. Otherwise hold cash.' },
-  { k: 'breakout', label: '20-day breakout', how: 'Buy on a close above the last 20 days’ highs. Sell on a close below the last 10 days’ lows.' },
-  { k: 'dip', label: 'Buy the dip', how: 'Buy when RSI falls below 30. Sell when it is back above 55.' },
+  { k: 'breakout', label: '20-day breakout', how: 'In on a close above the last 20 days’ highs. Out on a close below the last 10 days’ lows.' },
+  { k: 'dip', label: 'RSI dip', how: 'In when RSI falls below 30. Out when it is back above 55.' },
 ]
 export const COST = 0.001        // paid on every buy and every sell
 export const WARM_UP = 200       // days every rule needs before its first decision, so all are tested on the same days

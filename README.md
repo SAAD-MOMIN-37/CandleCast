@@ -63,7 +63,7 @@ Every claim about that range is tested on months the model never saw, next to a 
 | **See order blocks** | Order blocks, breaker blocks and liquidity, boxed on the candles of every stock and of live gold, silver and crypto from 5 minutes to 1 day. Found by fixed rules that never use a later candle. |
 | **Find levels and gaps** | Prices where the stock turned around at least twice, and prices it jumped across and has not traded back through. Found from the candles on screen, so they follow the range you pick. |
 | **Test a rule** | Four simple buy-and-sell rules on past daily prices, with costs, next to just owning the stock. Every trade is marked on the chart. |
-| **Practise with pretend money** | A $100,000 practice account at the site's real prices, with a journal of every trade. Saved in your browser; no real orders. |
+| **Practise with fake money** | A $100,000 practice account at the site's real prices, with a journal of every practice trade. Nothing is really bought or sold, no broker is connected, and it is saved only in your browser. |
 | **Set a price alert** | A note on the page when a price is reached. Checked while TrendLens is open. |
 | **Watch a live order book** | Gold, silver, Bitcoin, Ethereum and Solana: where orders are waiting, second by second, with the biggest trades and who is buying or selling in a hurry. From Binance's free public feed. |
 | **Replay a day** | Hide the later candles and play the day forward one candle at a time, or drag to any moment. |
@@ -88,7 +88,7 @@ volatility, RSI, average volume, the model's risk rank and the position against 
 ### Levels, rules and practice
 
 <p align="center">
-  <img src="docs/images/rules.png" alt="Nvidia in the dark theme with the 20-day breakout rule tested: its buys and sells marked on the candles, and a panel comparing the rule with just owning the stock" width="100%">
+  <img src="docs/images/rules.png" alt="Nvidia in the dark theme with the 20-day breakout rule tested: where the rule went in and out marked on the candles, and a panel comparing the rule with just owning the stock" width="100%">
 </p>
 
 A rule decides at one day's close and trades at the next day's open, and pays 0.1% each way. It is tested on about a

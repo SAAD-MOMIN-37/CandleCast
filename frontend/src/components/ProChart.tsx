@@ -337,8 +337,8 @@ export default function ProChart({ s, minutes = null, future, prevClose = null, 
       if (trades.length && !minutes) {
         const from = String(dates[0])
         createSeriesMarkers(key.series, trades.flatMap(d => [
-          { time: t(candle(d.in)), position: 'belowBar' as const, shape: 'arrowUp' as const, color: C.up, text: 'Buy' },
-          ...(d.out ? [{ time: t(candle(d.out)), position: 'aboveBar' as const, shape: 'arrowDown' as const, color: C.down, text: 'Sell' }] : []),
+          { time: t(candle(d.in)), position: 'belowBar' as const, shape: 'arrowUp' as const, color: C.up, text: 'Rule in' },
+          ...(d.out ? [{ time: t(candle(d.out)), position: 'aboveBar' as const, shape: 'arrowDown' as const, color: C.down, text: 'Rule out' }] : []),
         ]).filter(m => String(m.time) >= from))
       }
       // Overlays use the full history so the first visible values are already warmed up.
