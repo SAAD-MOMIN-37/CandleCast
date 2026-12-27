@@ -8,7 +8,7 @@ const clock = (t: number, s = true) => new Date(t).toLocaleTimeString('en-GB', {
 const amount = (q: number) => q >= 1e6 ? `${(q / 1e6).toFixed(1)}M` : q >= 1e4 ? `${(q / 1e3).toFixed(0)}K` : q >= 1e3 ? `${(q / 1e3).toFixed(1)}K` : q >= 10 ? q.toFixed(0) : q.toFixed(2)
 const usd = (v: number) => v >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(0)}K` : `$${v.toFixed(0)}`
 /** Empty paper to full ink, light orders first. Three stops per theme. */
-const HEAT = { paper: [[248, 251, 246], [232, 184, 92], [122, 38, 12]], blueprint: [[18, 40, 74], [196, 128, 48], [255, 240, 178]] } as const
+const HEAT = { paper: [[248, 251, 246], [232, 184, 92], [122, 38, 12]], blueprint: [[19, 31, 53], [196, 128, 48], [255, 240, 178]] } as const
 
 function heat(theme: Theme, v: number): [number, number, number] {
   const [a, b, c] = HEAT[theme], [x, y, k] = v < 0.5 ? [a, b, v * 2] : [b, c, v * 2 - 1]

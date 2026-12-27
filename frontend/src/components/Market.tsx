@@ -4,7 +4,7 @@ import { longDate, money, pct, tone } from '../lib/format'
 /** Tile colour from the sector's median one-day move: green up, red down, paler when the move is small. */
 function heat(v: number) {
   const a = Math.min(Math.abs(v) / 0.02, 1)
-  return v >= 0 ? `rgba(28,117,70,${0.1 + a * 0.6})` : `rgba(176,42,34,${0.1 + a * 0.6})`
+  return `color-mix(in srgb, var(${v >= 0 ? '--up-fill' : '--down-fill'}) ${Math.round(10 + a * 60)}%, var(--sheet))`
 }
 
 function List({ title, rows, value, onOpen }: { title: string; rows: Row[]; value: (r: Row) => React.ReactNode; onOpen: (s: string) => void }) {

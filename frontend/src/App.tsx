@@ -136,7 +136,7 @@ export default function App() {
         <main id="main">{rows.length ? <Screener key={seed.n} initial={seed.f} rows={rows} watch={watch} onOpen={open} /> : <p className="wait pad">Loading the screener…</p>}</main>
       )}
       {route.page === 'heatmap' && (
-        <main id="main"><Heatmap rows={rows} meta={meta} watch={watch} onOpen={open} onSector={s => screen({ sectors: [s] })} /></main>
+        <main id="main"><Heatmap theme={theme} rows={rows} meta={meta} watch={watch} onOpen={open} onSector={s => screen({ sectors: [s] })} /></main>
       )}
       {route.page === 'home' && (
         <main id="main">

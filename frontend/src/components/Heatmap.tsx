@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Meta, Row } from '../lib/data'
 import { compact, longDate, money, pct, tone } from '../lib/format'
+import type { Theme } from '../lib/theme'
 import { treemap, type Box } from '../lib/treemap'
 import { LiveTag, usePref } from './Workspace'
 
@@ -20,11 +21,11 @@ const SIZES: { k: Size; label: string }[] = [
   { k: 'cap', label: 'Company value' }, { k: 'traded', label: 'Money traded a day' }, { k: 'equal', label: 'All the same' },
 ]
 type RGB = [number, number, number]
-const PALETTES: Record<Palette, { down: RGB; up: RGB }> = {
-  classic: { down: [158, 32, 26], up: [20, 104, 60] },
-  safe: { down: [176, 78, 8], up: [28, 82, 176] },  // orange and blue stay apart for red-green colour blindness
-}
-const FLAT: RGB = [221, 228, 217], RISK: RGB = [62, 44, 134]
+// Small moves sit close to the page, big ones stand out: pale tiles on paper, dark tiles at night.
+const TILES: Record<Theme, { flat: RGB; risk: RGB } & Record<Palette, { down: RGB; up: RGB }>> = {
+  paper: { flat: [221, 228, 217], risk: [62, 44, 134], classic: { down: [158, 32, 26], up: [20, 104, 60] }, safe: { down: [176, 78, 8], up: [28, 82, 176] } },
+  blueprint: { flat: [38, 52, 78], risk: [112, 78, 214], classic: { down: [200, 48, 42], up: [18, 124, 70] }, safe: { down: [178, 86, 14], up: [40, 104, 212] } },
+}   // orange and blue stay apart for red-green colour blindness
 const HEAD = 22, GAP = 2
 
 const mix = (a: RGB, b: RGB, k: number) => a.map((v, i) => Math.round(v + (b[i] - v) * k)) as RGB
@@ -33,11 +34,12 @@ const light = (c: RGB) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 const css = (c: RGB) => `rgb(${c.join(',')})`
-function paint(v: number | null, by: Colour, max: number, pal: Palette): { background: string; color: string } {
+function paint(v: number | null, by: Colour, max: number, pal: Palette, theme: Theme): { background: string; color: string } {
+  const { flat: FLAT, risk: RISK } = TILES[theme]
   let c = FLAT
   if (v != null) {
     c = by === 'sw' ? mix(FLAT, RISK, Math.min(Math.max(v - 0.04, 0) / (max - 0.04), 1))
-      : mix(FLAT, v >= 0 ? PALETTES[pal].up : PALETTES[pal].down, Math.sqrt(Math.min(Math.abs(v) / max, 1)))
+      : mix(FLAT, v >= 0 ? TILES[theme][pal].up : TILES[theme][pal].down, Math.sqrt(Math.min(Math.abs(v) / max, 1)))
   }
   const l = light(c)
   return { background: css(c), color: 1.05 / (l + 0.05) >= (l + 0.05) / 0.066 ? '#FFFFFF' : '#17233E' }  // whichever reads better
@@ -52,11 +54,12 @@ function Spark({ ys }: { ys: number[] }) {
 }
 
 interface Props {
+  theme: Theme
   rows: Row[]; meta: Meta | null; onOpen: (s: string) => void; onSector: (s: string) => void
   watch: { has: (s: string) => boolean; list: string[] }
 }
 
-export default function Heatmap({ rows, meta, onOpen, onSector, watch }: Props) {
+export default function Heatmap({ rows, meta, onOpen, onSector, watch, theme }: Props) {
   const hasCap = useMemo(() => rows.some(r => r.cap), [rows])
   const [by, setBy] = usePref<Colour>('tl.heat.by', 'r1d')
   const [wanted, setSize] = usePref<Size>('tl.heat.size', 'cap')
@@ -191,7 +194,7 @@ export default function Heatmap({ rows, meta, onOpen, onSector, watch }: Props) 
                 return (
                   <a key={r.s} href={`#/chart/${r.s}`} className={`hm-tile${n ? hit(r) ? ' hit' : ' dim' : ''}`}
                     aria-label={`${r.s}, ${r.n}: ${show(r[by], by)}`}
-                    style={{ left: b.x, top: b.y, width: Math.max(b.w - 1, 0), height: Math.max(b.h - 1, 0), fontSize: fs, ...paint(r[by], by, spec.max, pal) }}
+                    style={{ left: b.x, top: b.y, width: Math.max(b.w - 1, 0), height: Math.max(b.h - 1, 0), fontSize: fs, ...paint(r[by], by, spec.max, pal, theme) }}
                     onClick={e => { e.preventDefault(); if (document.fullscreenElement) document.exitFullscreen(); onOpen(r.s) }}
                     onMouseEnter={() => setHover({ r, b })} onFocus={() => setHover({ r, b })} onBlur={() => setHover(null)}>
                     {fs >= 8 && <b>{r.s}</b>}
@@ -208,7 +211,7 @@ export default function Heatmap({ rows, meta, onOpen, onSector, watch }: Props) 
         <div className="hm-foot">
           <div className="hm-scale">
             <span>{by === 'sw' ? 'Calm, ±4%' : `−${spec.max * 100}% or more`}</span>
-            <i aria-hidden="true">{(by === 'sw' ? [0.04, 0.08, 0.12, 0.16, 0.2, 0.25] : [-1, -0.5, -0.15, 0, 0.15, 0.5, 1].map(k => k * spec.max)).map(v => <em key={v} style={{ background: paint(v, by, spec.max, pal).background }} />)}</i>
+            <i aria-hidden="true">{(by === 'sw' ? [0.04, 0.08, 0.12, 0.16, 0.2, 0.25] : [-1, -0.5, -0.15, 0, 0.15, 0.5, 1].map(k => k * spec.max)).map(v => <em key={v} style={{ background: paint(v, by, spec.max, pal, theme).background }} />)}</i>
             <span>{by === 'sw' ? 'Wild, ±25% or more' : `+${spec.max * 100}% or more`}</span>
           </div>
           <p aria-live="polite">

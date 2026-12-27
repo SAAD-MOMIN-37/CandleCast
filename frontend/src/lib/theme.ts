@@ -1,4 +1,4 @@
-/** Two papers: 'paper' is graph paper with navy ink, 'blueprint' is the same drawing in light lines on blue. */
+/** Two papers: 'paper' is graph paper with navy ink, 'blueprint' is the same drawing at night, light lines on dark slate. */
 import { useCallback, useState } from 'react'
 
 export type Theme = 'paper' | 'blueprint'
@@ -30,10 +30,10 @@ export const INKS = {
     sma20: '#B7791F', sma50: '#6B46C1', sma200: '#17233E', ema12: '#0E7490', ema26: '#BE185D', bb: '#64748B',
   },
   blueprint: {
-    sheet: '#12284A', grid: '#1D3860', axis: '#3D5F8E', text: '#A6BAD6', ink: '#E9F0FA', pencil: '#8BB8FF', up: '#5CD39B', down: '#FF8D84', actual: '#FFA15F',
+    sheet: '#131F35', grid: '#1D2B46', axis: '#3A5078', text: '#A3B3CC', ink: '#E8EDF6', pencil: '#8BB8FF', up: '#4FD08F', down: '#FF8A80', actual: '#FFA15F',
     band: 'rgba(139,184,255,.17)', bandEdge: 'rgba(139,184,255,.6)', fill: 'rgba(233,240,250,.14)', upSoft: 'rgba(92,211,155,.32)', downSoft: 'rgba(255,141,132,.32)', upMid: 'rgba(92,211,155,.6)', downMid: 'rgba(255,141,132,.6)',
-    volume: 'rgba(240,190,95,.24)', volumeTop: 'rgba(240,190,95,.55)', draw: '#D9A8FF', drawFill: 'rgba(217,168,255,.12)', tag: 'rgba(18,40,74,.9)', tagInk: '#12284A', upZone: 'rgba(92,211,155,.15)', downZone: 'rgba(255,141,132,.15)',
-    sma20: '#F0BE5F', sma50: '#BBA4FF', sma200: '#E9F0FA', ema12: '#5FD0E3', ema26: '#FF9AC6', bb: '#A3B4CC',
+    volume: 'rgba(240,190,95,.24)', volumeTop: 'rgba(240,190,95,.55)', draw: '#D9A8FF', drawFill: 'rgba(217,168,255,.12)', tag: 'rgba(19,31,53,.9)', tagInk: '#131F35', upZone: 'rgba(92,211,155,.15)', downZone: 'rgba(255,141,132,.15)',
+    sma20: '#F0BE5F', sma50: '#BBA4FF', sma200: '#E8EDF6', ema12: '#5FD0E3', ema26: '#FF9AC6', bb: '#A3B4CC',
   },
 } as const
 export type Inks = { [K in keyof typeof INKS.paper]: string }
