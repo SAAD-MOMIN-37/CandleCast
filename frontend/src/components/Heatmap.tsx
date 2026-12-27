@@ -3,7 +3,13 @@ import type { Meta, Row } from '../lib/data'
 import { compact, longDate, money, pct, tone } from '../lib/format'
 import type { Theme } from '../lib/theme'
 import { treemap, type Box } from '../lib/treemap'
+import MapChart from './MapChart'
+import { typicalVolume } from '../lib/volume'
 import { LiveTag, usePref } from './Workspace'
+
+type Pick = 'all' | 'up' | 'down' | 'volume'
+const TOP = 50
+const WIDE = '(min-width: 1180px)'
 
 type Colour = 'r1d' | 'r1w' | 'r1m' | 'r3m' | 'r1y' | 'sw'
 type Size = 'cap' | 'traded' | 'equal'
@@ -53,6 +59,9 @@ function Spark({ ys }: { ys: number[] }) {
   return <svg viewBox="0 0 200 42" aria-hidden="true"><path d={d} /></svg>
 }
 
+/** The most valuable company on the map, shown beside it until another is picked. */
+const groupsTop = (rs: Row[]) => rs.reduce<Row | undefined>((a, r) => !a || (r.cap ?? 0) > (a.cap ?? 0) ? r : a, undefined)
+
 interface Props {
   theme: Theme
   rows: Row[]; meta: Meta | null; onOpen: (s: string) => void; onSector: (s: string) => void
@@ -68,6 +77,15 @@ export default function Heatmap({ rows, meta, onOpen, onSector, watch, theme }: 
   const [uni, setUni] = usePref<Universe>('tl.heat.uni', 'sp')
   const [sector, setSector] = useState('')
   const [mine, setMine] = useState(false)
+  const [pick, setPick] = useState<Pick>('all')
+  const [beside, setBeside] = usePref('tl.heat.chart', true)
+  const [wide, setWide] = useState(() => matchMedia(WIDE).matches)
+  const [chosen, setChosen] = useState('')
+  useEffect(() => {
+    const m = matchMedia(WIDE), on = () => setWide(m.matches)
+    m.addEventListener('change', on)
+    return () => m.removeEventListener('change', on)
+  }, [])
   const [q, setQ] = useState('')
   const [hover, setHover] = useState<{ r: Row; b: Box } | null>(null)
   const [full, setFull] = useState(false)
@@ -98,7 +116,19 @@ export default function Heatmap({ rows, meta, onOpen, onSector, watch, theme }: 
     if (uni === 'sp') return bySize.filter(r => r.sp !== 0)
     return (sector ? bySize.filter(r => r.sec === sector) : bySize).slice(0, 1000)
   }, [rows, uni, sector, mine])
-  const shown = useMemo(() => pool.filter(r => (!sector || r.sec === sector) && (!mine || watch.has(r.s))), [pool, sector, mine, watch])
+  const hasVolume = useMemo(() => rows.some(r => r.vr), [rows])
+  const usual = useMemo(() => typicalVolume(rows), [rows])
+  const shown = useMemo(() => {
+    const all = pool.filter(r => (!sector || r.sec === sector) && (!mine || watch.has(r.s)))
+    const move = (r: Row) => r[by === 'sw' ? 'r1d' : by] ?? 0
+    if (pick === 'up') return all.filter(r => move(r) > 0).sort((a, b) => move(b) - move(a)).slice(0, TOP)
+    if (pick === 'down') return all.filter(r => move(r) < 0).sort((a, b) => move(a) - move(b)).slice(0, TOP)
+    const busy = (r: Row) => (r.vr ?? 0) / (usual.get(r.date) || 1)
+    if (pick === 'volume') return all.filter(r => busy(r) >= 1.5).sort((a, b) => busy(b) - busy(a)).slice(0, TOP)
+    return all
+  }, [pool, sector, mine, watch, pick, by, usual])
+  const split = beside && wide
+  const side = split ? shown.find(r => r.s === chosen) ?? groupsTop(shown) : undefined
   const groups = useMemo(() => {
     const worth = (r: Row) => size === 'equal' ? 1 : Math.max(size === 'cap' ? (r.cap ?? 0) : (r.av ?? 0) * r.last / 1e6, 0.001)
     // One sector on its own is split by industry instead.
@@ -128,7 +158,7 @@ export default function Heatmap({ rows, meta, onOpen, onSector, watch, theme }: 
   const tip = hover && (() => {
     const { r, b } = hover, left = b.x + b.w + 250 < dim.w ? b.x + b.w + 8 : Math.max(b.x - 248, 4)
     return (
-      <div className="hm-tip" style={{ left: Math.min(left, Math.max(dim.w - 244, 4)), top: Math.max(Math.min(b.y, dim.h - 232), 4) }} aria-hidden="true">
+      <div className="hm-tip" style={{ left: Math.min(left, Math.max(dim.w - 244, 4)), top: Math.max(Math.min(b.y, dim.h - 254), 4) }} aria-hidden="true">
         <p className="hm-tip-h"><b>{r.s}</b> {r.n}</p>
         <p className="hm-tip-p">{money(r.last)} <span className={tone(r.r1d)}>{pct(r.r1d, 2)}</span></p>
         <Spark ys={r.spark} />
@@ -136,6 +166,7 @@ export default function Heatmap({ rows, meta, onOpen, onSector, watch, theme }: 
           <div><dt>1 month</dt><dd className={tone(r.r1m)}>{pct(r.r1m)}</dd></div>
           <div><dt>1 year</dt><dd className={tone(r.r1y)}>{pct(r.r1y)}</dd></div>
           <div><dt>Company value</dt><dd>{r.cap ? `$${r.cap >= 1e6 ? `${(r.cap / 1e6).toFixed(2)}T` : compact(r.cap * 1e6)}` : '–'}</dd></div>
+          {r.vr != null && <div><dt>Volume against average</dt><dd>{r.vr.toFixed(1)}×</dd></div>}
           <div><dt>Likely 30-day swing</dt><dd>±{(r.sw * 100).toFixed(1)}%</dd></div>
         </dl>
       </div>
@@ -147,7 +178,7 @@ export default function Heatmap({ rows, meta, onOpen, onSector, watch, theme }: 
       <div className="hm-top">
         <div>
           <h1 id="hm-h">Market heatmap</h1>
-          <p className="lede">Each tile is a company. A bigger tile means a {size === 'cap' ? 'more valuable company' : size === 'traded' ? 'more heavily traded stock' : 'company, all drawn the same size'}; the colour shows {by === 'sw' ? 'how far the model expects the price to swing' : `how the price moved over ${spec.label.replace('1 ', 'one ').replace('3 ', 'three ')}`}. Pick a tile to open its chart.</p>
+          <p className="lede">Each tile is a company. A bigger tile means a {size === 'cap' ? 'more valuable company' : size === 'traded' ? 'more heavily traded stock' : 'company, all drawn the same size'}; the colour shows {by === 'sw' ? 'how far the model expects the price to swing' : `how the price moved over ${spec.label.replace('1 ', 'one ').replace('3 ', 'three ')}`}. {split ? 'Pick a tile to see its chart beside the map.' : 'Pick a tile to open its chart.'}</p>
         </div>
         {date && <LiveTag meta={meta} date={date} />}
       </div>
@@ -160,6 +191,12 @@ export default function Heatmap({ rows, meta, onOpen, onSector, watch, theme }: 
           <div className="seg" role="group" aria-label="Which companies">
             <button aria-pressed={uni === 'sp'} onClick={() => setUni('sp')}>S&amp;P 500</button>
             <button aria-pressed={uni === 'big'} onClick={() => setUni('big')} title="The 1,000 most valuable US-listed companies">Top 1,000</button>
+          </div>
+          <div className="seg" role="group" aria-label="Show only">
+            <button aria-pressed={pick === 'all'} onClick={() => setPick('all')}>All</button>
+            <button aria-pressed={pick === 'up'} onClick={() => setPick('up')} title={`The ${TOP} biggest rises`}>Top gainers</button>
+            <button aria-pressed={pick === 'down'} onClick={() => setPick('down')} title={`The ${TOP} biggest falls`}>Top losers</button>
+            {hasVolume && <button aria-pressed={pick === 'volume'} onClick={() => setPick('volume')} title={`The ${TOP} that stand out most: volume against their own 20-day average, at least 1.5 times what was typical for the market that day`}>Unusual volume</button>}
           </div>
           <label className="hm-pick"><span>Size</span>
             <select value={size} onChange={e => setSize(e.target.value as Size)}>
@@ -177,9 +214,11 @@ export default function Heatmap({ rows, meta, onOpen, onSector, watch, theme }: 
           </label>
           <label className="hm-check"><input type="checkbox" checked={mine} onChange={e => setMine(e.target.checked)} /> Watchlist only</label>
           <label className="hm-check"><input type="checkbox" checked={pal === 'safe'} onChange={e => setPal(e.target.checked ? 'safe' : 'classic')} /> Blue and orange</label>
+          {wide && <label className="hm-check"><input type="checkbox" checked={beside} onChange={e => setBeside(e.target.checked)} /> Chart beside the map</label>}
           <button className="tb" onClick={toggleFull}>{full ? 'Leave full screen' : 'Full screen'}</button>
         </div>
 
+        <div className={`hm-main${side ? ' split' : ''}`}>
         <div className="hm-box" ref={box} onMouseLeave={() => setHover(null)}>
           {groups.map(g => (
             <div key={g.name}>
@@ -192,10 +231,10 @@ export default function Heatmap({ rows, meta, onOpen, onSector, watch, theme }: 
               {g.sorted.map((r, i) => {
                 const b = g.tiles[i], fs = Math.min(Math.max(Math.min(b.w / (r.s.length * 0.78 + 0.6), b.h / 2.7), 0), 34)
                 return (
-                  <a key={r.s} href={`#/chart/${r.s}`} className={`hm-tile${n ? hit(r) ? ' hit' : ' dim' : ''}`}
+                  <a key={r.s} href={`#/chart/${r.s}`} className={`hm-tile${n ? hit(r) ? ' hit' : ' dim' : side?.s === r.s ? ' hit' : ''}`} aria-current={side?.s === r.s || undefined}
                     aria-label={`${r.s}, ${r.n}: ${show(r[by], by)}`}
                     style={{ left: b.x, top: b.y, width: Math.max(b.w - 1, 0), height: Math.max(b.h - 1, 0), fontSize: fs, ...paint(r[by], by, spec.max, pal, theme) }}
-                    onClick={e => { e.preventDefault(); if (document.fullscreenElement) document.exitFullscreen(); onOpen(r.s) }}
+                    onClick={e => { if (e.ctrlKey || e.metaKey) return; e.preventDefault(); if (split) { setChosen(r.s); return } if (document.fullscreenElement) document.exitFullscreen(); onOpen(r.s) }}
                     onMouseEnter={() => setHover({ r, b })} onFocus={() => setHover({ r, b })} onBlur={() => setHover(null)}>
                     {fs >= 8 && <b>{r.s}</b>}
                     {fs >= 12 && b.w >= 44 && b.h >= 30 && <span>{show(r[by], by)}</span>}
@@ -204,8 +243,10 @@ export default function Heatmap({ rows, meta, onOpen, onSector, watch, theme }: 
               })}
             </div>
           ))}
-          {shown.length === 0 && <p className="hm-empty">{mine ? 'No starred company here. Star one on its chart page, or untick “Watchlist only”.' : 'Loading the map…'}</p>}
+          {shown.length === 0 && <p className="hm-empty">{mine ? 'No starred company here. Star one on its chart page, or untick “Watchlist only”.' : pick === 'volume' ? 'No company here stood out by volume on this day.' : rows.length ? 'No company here matches these filters.' : 'Loading the map…'}</p>}
           {tip}
+        </div>
+        {side && <MapChart row={side} theme={theme} onOpen={s => { if (document.fullscreenElement) document.exitFullscreen(); onOpen(s) }} />}
         </div>
 
         <div className="hm-foot">
@@ -216,6 +257,7 @@ export default function Heatmap({ rows, meta, onOpen, onSector, watch, theme }: 
           </div>
           <p aria-live="polite">
             {n ? `${hits} ${hits === 1 ? 'company matches' : 'companies match'} “${q.trim()}”` : by === 'sw' ? `${shown.length} companies` : <><b className="up">{ups} rose</b>, <b className="down">{downs} fell</b></>}
+            {pick === 'volume' && date && usual.has(date) && <>. A typical company traded {usual.get(date)!.toFixed(1)}× its average volume that day; these stand out from it.</>}
           </p>
           {sector && <div className="hm-back"><button className="tb" onClick={() => setSector('')}>Show all sectors</button><button className="tb" onClick={() => onSector(sector)}>Screen {sector}</button></div>}
         </div>

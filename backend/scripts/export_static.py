@@ -6,6 +6,7 @@ Files:
     index.json     one screener row per company (short keys to keep it small)
     c/<TICKER>.json  two years of daily candles, the 60-day range and the look-back test
     i/<TICKER>.json  one-minute bars for the last trading day and five-minute bars for the last five
+    indices.json   the last close and move of the main US indexes
     overview.json  sector summary for the market page
     report.json    the held-out test results
     meta.json      when the data ends and when it was built
@@ -46,6 +47,13 @@ def columns(p: pd.DataFrame) -> dict:
     """Bars as short columns. Times are New York wall-clock times written as Unix seconds, so charts show them as they are."""
     return {"t": [int(t.timestamp()) for t in p["time"]], "o": r(p["open"]), "h": r(p["high"]), "l": r(p["low"]), "c": r(p["close"]),
             "v": [int(v) for v in p["volume"].fillna(0)]}
+
+
+def volume_ratio(v, days: int = 20) -> float | None:
+    """The last day's volume against the average of the days before it. During trading hours the last day is not over yet."""
+    before = [float(x) for x in v[-days - 1:-1]]
+    usual = sum(before) / len(before) if len(before) == days else 0
+    return round(float(v[-1]) / usual, 2) if usual > 0 else None
 
 
 def export_minutes(path: Path, out: Path, symbols: set[str]) -> int:
@@ -103,6 +111,7 @@ def main(out: Path) -> None:
             "r1d": opt(one_day.get(s)), "r1w": opt(st["r1w"]), "r1m": opt(st["r1m"]), "r3m": opt(st["r3m"]), "r1y": opt(st["r1y"]),
             "vol": opt(st["vol"]), "av": None if st["avgvol"] is None else int(st["avgvol"]), "offhi": opt(st["off_hi"]),
             "rsi": opt(st["rsi"], 1), "a50": st["above50"], "a200": st["above200"],
+            "vr": volume_ratio(c.volume),
             "sp": int(c.sp500),
             "cap": round(caps[s] / 1e6) if s in caps else None,  # millions of dollars
             "l30": round(row.low30, 2), "m30": round(row.mid30, 2), "h30": round(row.high30, 2),
@@ -112,6 +121,8 @@ def main(out: Path) -> None:
     dump(out / "index.json", index)
     minutes = export_minutes(settings.data_dir / "minutes.parquet", out / "i", {row.symbol for row in rows})
     dump(out / "overview.json", fc.overview())
+    moves = settings.data_dir / "indices.json"
+    dump(out / "indices.json", json.loads(moves.read_text()) if moves.exists() else [])
     rep = {k: fc.report[k] for k in ("forecasts", "companies", "origins", "model_error", "no_change_error", "inside_range", "range_width",
                                      "range_score", "simple_rule", "by_horizon", "data_end", "architecture", "selection", "trained_on", "train_forecasts", "val_window", "test_window") if k in fc.report}
     rep["backtest_origin"] = bt["origin"]

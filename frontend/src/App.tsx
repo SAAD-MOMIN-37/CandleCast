@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import Accuracy from './components/Accuracy'
 import Heatmap from './components/Heatmap'
 import HeroFan from './components/HeroFan'
+import IndexStrip from './components/IndexStrip'
 import Market from './components/Market'
 import Live from './components/Live'
 import Palette, { type Action } from './components/Palette'
 import Screener, { type Filters } from './components/Screener'
 import Workspace from './components/Workspace'
-import { loadMeta, loadOverview, loadReport, loadRows, newer, type Meta, type Overview, type Report, type Row } from './lib/data'
+import { loadIndices, loadMeta, loadOverview, loadReport, loadRows, newer, type Index, type Meta, type Overview, type Report, type Row } from './lib/data'
 import { useAlerts } from './lib/alerts'
 import { longDate, money, nyTime } from './lib/format'
 import { usePractice } from './lib/practice'
@@ -43,6 +44,7 @@ export default function App() {
   const [ov, setOv] = useState<Overview | null>(null)
   const [report, setReport] = useState<Report | null>(null)
   const [meta, setMeta] = useState<Meta | null>(null)
+  const [indices, setIndices] = useState<Index[]>([])
   const { theme, flip } = useTheme()
   const alerts = useAlerts(rows), practice = usePractice()
   const [find, setFind] = useState(false)
@@ -56,6 +58,7 @@ export default function App() {
     loadOverview().then(setOv).catch(() => {})
     loadReport().then(setReport).catch(() => {})
     loadMeta().then(setMeta).catch(() => {})
+    loadIndices().then(setIndices).catch(() => {})
   }, [])
   useEffect(load, [load])
   // The site is rebuilt during the day. An open page looks for new prices every five minutes.
@@ -92,7 +95,7 @@ export default function App() {
     { label: 'Markets', hint: 'Sectors, biggest moves and accuracy', run: () => { location.hash = '#/' } },
     { label: 'Heatmap', hint: 'Every big company at once', run: () => { location.hash = '#/heatmap' } },
     { label: 'Screener', hint: 'Filter stocks by price, trend and risk', run: () => { location.hash = '#/screener' } },
-    { label: 'Live order book', hint: 'Gold, silver and crypto orders as they arrive', run: () => { location.hash = '#/live' } },
+    { label: 'Live gold and crypto', hint: 'Order blocks and the order book as they move', run: () => { location.hash = '#/live' } },
     { label: theme === 'paper' ? 'Dark theme' : 'Light theme', hint: 'Change the colours', run: flip },
   ], [theme, flip])
   const rang = alerts.list.filter(a => a.hit && !a.seen)
@@ -121,6 +124,7 @@ export default function App() {
           <a className="gh" href={REPO} target="_blank" rel="noreferrer">GitHub<span className="sr"> (opens in a new tab)</span></a>
         </div>
       </header>
+      <IndexStrip list={indices} />
       {find && <Palette rows={rows} actions={actions} onOpen={open} onClose={() => setFind(false)} />}
       <div className="rang" role="status">
         {rang.slice(0, 3).map(a => (
@@ -199,7 +203,7 @@ export default function App() {
               )
             })()}
             <div className="method-foot">
-              <p>Charts use Lightweight Charts, the open-source library from TradingView. Indicators are worked out in your browser with the same formulas as the API, so you can switch them on and off instantly.</p>
+              <p>Charts use Lightweight Charts, the open-source library from <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">TradingView</a>. Indicators are worked out in your browser with the same formulas as the API, so you can switch them on and off instantly.</p>
               <p className="credit">Prices from Yahoo Finance via OpenBB, for learning use. Company list from Nasdaq, S&amp;P 500 members from Wikipedia. Details in the <a href={`${REPO}/tree/main/docs`} target="_blank" rel="noreferrer">project docs</a>.</p>
             </div>
           </section>
@@ -221,6 +225,7 @@ export default function App() {
             <a href={href({ page: 'chart', symbol: lastSym })}>Chart a company</a>
             <a href="#/heatmap">Market heatmap</a>
             <a href="#/screener">Screen stocks</a>
+            <a href="#/live">Live gold and crypto</a>
           </nav>
           <nav aria-label="Understand it">
             <h3>Understand it</h3>
@@ -237,6 +242,7 @@ export default function App() {
         </div>
         <div className="foot-note">
           <p>© {new Date().getFullYear()} Saad Momin. {meta && <>Data to {longDate(meta.data_end)}. </>}For learning only, not financial advice.</p>
+          <p>Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">TradingView</a> Lightweight Charts™, Copyright © 2025 TradingView, Inc.</p>
           <button className="totop" onClick={() => scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' })}>Back to top</button>
         </div>
       </footer>

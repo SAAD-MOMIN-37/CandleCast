@@ -2,6 +2,9 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { check } from '../src/lib/alerts'
 import { dice, touch } from '../scripts/test-blocks'
+import { rollingVwap, vwap } from '../src/lib/indicators'
+import { typicalVolume } from '../src/lib/volume'
+import { toWeeks, weekly } from '../src/lib/weeks'
 import { findBlocks, scan } from '../src/lib/blocks'
 import { Book, niceStep } from '../src/lib/book'
 import { findGaps, findLevels } from '../src/lib/levels'
@@ -153,4 +156,22 @@ test('the history test scores a bounce, a fail and a block price never reached',
   assert.equal(touch(bars([12, 11, 10, 9.5, ...flat(9.5)]), 0, true, 9, 10, 1)?.result, 0)
   assert.equal(touch(bars([12, 11, 11, ...flat(12)]), 0, true, 9, 10, 1), null)
   assert.equal(touch(bars([8, 9, 10, 8.5, ...flat(8)]), 0, false, 10, 11, 1)?.result, 1)
+})
+
+test('daily candles join into weeks, and forecast days land on week ends', () => {
+  const s = { t: ['2026-12-17', '2026-12-18', '2026-12-21', '2026-12-22', '2026-12-23'], o: [1, 2, 3, 4, 5], h: [2, 9, 4, 5, 6], l: [1, 1, 2, 3, 0.5], c: [2, 3, 4, 5, 5.5], v: [10, 10, 1, 2, 3] }
+  const w = toWeeks(s)
+  assert.deepEqual(w, { t: ['2026-12-17', '2026-12-21'], o: [1, 3], h: [9, 6], l: [1, 0.5], c: [3, 5.5], v: [20, 6] })
+  assert.deepEqual(weekly(['2026-12-24', '2026-12-25', '2026-12-28', '2026-12-31', '2027-01-04'], '2026-12-23', w.t), [{ t: '2026-12-28', i: 3 }, { t: '2027-01-04', i: 4 }])
+})
+
+test('VWAP weighs prices by volume and starts again each day', () => {
+  const b = { h: [10, 20, 30], l: [10, 20, 30], c: [10, 20, 30], v: [1, 3, 5] }
+  assert.deepEqual(vwap(b, i => i === 0 || i === 2), [10, 17.5, 30])
+  assert.deepEqual(rollingVwap(b, 2).slice(1), [17.5, 26.25])
+})
+
+test('typical volume is the middle ratio of each date', () => {
+  const m = typicalVolume([{ date: 'a', vr: 0.4 }, { date: 'a', vr: 9 }, { date: 'a', vr: 0.5 }, { date: 'a', vr: null }, { date: 'b', vr: 1 }])
+  assert.deepEqual([...m], [['a', 0.5], ['b', 1]])
 })

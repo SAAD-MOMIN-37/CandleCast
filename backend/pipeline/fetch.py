@@ -148,6 +148,7 @@ GICS = {
 }
 YAHOO_SECTORS = ["Basic Materials", "Communication Services", "Consumer Cyclical", "Consumer Defensive", "Energy", "Financial Services",
                  "Healthcare", "Industrials", "Real Estate", "Technology", "Utilities"]
+INDICES = {"^GSPC": "S&P 500", "^IXIC": "Nasdaq", "^DJI": "Dow Jones", "^RUT": "Russell 2000", "^VIX": "VIX"}
 YAHOO_EXCHANGES = ["NMS", "NGM", "NCM", "NYQ", "ASE", "PCX", "BTS"]
 
 
@@ -172,6 +173,17 @@ def profiles(pause: float = 1.0) -> pd.DataFrame:
             offset += 250
             time.sleep(pause)
     return pd.DataFrame(rows, columns=["symbol", "market_cap", "sector"]).drop_duplicates("symbol")
+
+
+def last_moves(p: pd.DataFrame) -> list[dict]:
+    """The newest close of each index and its change from the close before, in the order of INDICES."""
+    out = []
+    for symbol, name in INDICES.items():
+        q = p[p["symbol"] == symbol].sort_values("date")
+        if len(q) > 1:
+            last, prev = float(q["close"].iloc[-1]), float(q["close"].iloc[-2])
+            out.append({"s": symbol, "n": name, "last": round(last, 2), "chg": round(last / prev - 1, 5), "date": q["date"].iloc[-1]})
+    return out
 
 
 def add_sectors(companies: pd.DataFrame, p: pd.DataFrame) -> pd.DataFrame:
@@ -238,6 +250,12 @@ def main() -> None:
         "fetched_at": now.isoformat(timespec="minutes"),
         "intraday": market_open(now) and new["date"].max() == now.astimezone(NY).date().isoformat(),
     }))
+    try:  # an extra: the site works without the index strip
+        moves = last_moves(history(list(INDICES), (date.today() - timedelta(days=14)).isoformat()))
+        if moves:
+            (out / "indices.json").write_text(json.dumps(moves))
+    except Exception as e:
+        log.warning("no index prices (%s)", str(e)[:200])
     if a.only == "all":
         p = profiles()
         log.info("%d company sectors and values", len(p))

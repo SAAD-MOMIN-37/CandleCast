@@ -3,9 +3,10 @@ import {
   AreaSeries, CandlestickSeries, ColorType, CrosshairMode, HistogramSeries, LineSeries, LineStyle, createChart, createSeriesMarkers,
   type IChartApi, type ISeriesApi, type ISeriesPrimitive, type SeriesAttachedParameter, type Time, type UTCTimestamp,
 } from 'lightweight-charts'
-import { bollinger, ema, macd, rsi, sma } from '../lib/indicators'
+import { bollinger, ema, macd, rollingVwap, rsi, sma, vwap } from '../lib/indicators'
 import { tradingDaysAfter, type Series } from '../lib/data'
 import { money } from '../lib/format'
+import { monday, toWeeks, weekly as eachWeek } from '../lib/weeks'
 import { dayAndClock, isoDay, type Bars } from '../lib/minutes'
 import type { Block, Pool } from '../lib/blocks'
 import { BlockPainter } from '../lib/blockPainter'
@@ -14,7 +15,7 @@ import type { Trade } from '../lib/rules'
 import { INKS, compareInks, type Inks, type Theme } from '../lib/theme'
 import { DrawingLayer, TOOLS, heikinAshi, hit, loadDrawings, saveDrawings, toPoint, type Drawing, type Point, type Stage, type Tool } from '../lib/drawings'
 
-export type Overlay = 'sma20' | 'sma50' | 'sma200' | 'ema12' | 'ema26' | 'bb'
+export type Overlay = 'sma20' | 'sma50' | 'sma200' | 'ema12' | 'ema26' | 'bb' | 'vwap'
 export type Study = 'volume' | 'profile' | 'rsi' | 'macd'
 export type Kind = 'candles' | 'heikin' | 'line'
 export type Mode = 'ahead' | 'back' | 'compare' | 'minutes'
@@ -175,6 +176,7 @@ interface Props {
   minutes?: Bars | null        // bars to draw instead of the daily ones, in 'minutes' mode
   future?: number[]            // times still hidden during a replay, so the chart keeps its width
   prevClose?: number | null    // the close before the day shown, drawn as a dashed line
+  weekly?: boolean             // join the daily candles into weeks
   bars: number                 // how many recent candles to show
   type: Kind
   overlays: Overlay[]
@@ -191,7 +193,7 @@ interface Props {
   trades?: Trade[]             // buys and sells of a tested rule, marked on the daily candles
 }
 
-export default function ProChart({ s, minutes = null, future, prevClose = null, bars, type, overlays, studies, mode, horizon, others, label, theme, levels = NONE, gaps = NONE, blocks = NONE, pools = NONE, trades = NONE }: Props) {
+export default function ProChart({ s, minutes = null, future, prevClose = null, weekly = false, bars, type, overlays, studies, mode, horizon, others, label, theme, levels = NONE, gaps = NONE, blocks = NONE, pools = NONE, trades = NONE }: Props) {
   const C: Inks = INKS[theme], compareColours = compareInks(C)
   const frame = useRef<HTMLElement>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -283,7 +285,11 @@ export default function ProChart({ s, minutes = null, future, prevClose = null, 
     })
     for (const p of [...c.panes()].reverse()) for (const se of p.getSeries()) c.removeSeries(se)
 
-    const p: Omit<Bars, 't'> & { t: (string | number)[] } = minutes ?? s
+    const wk = weekly && !minutes && mode !== 'compare' ? toWeeks(s) : null
+    const p: Omit<Bars, 't'> & { t: (string | number)[] } = minutes ?? wk ?? s
+    // Forecast days as they go on the chart: every day, or the last day of every week.
+    const spots = (days: string[], after: string) => wk ? eachWeek(days, after, wk.t) : days.map((t, i) => ({ t, i }))
+    const candle = (d: string) => wk ? wk.t.find(x => monday(x) === monday(d)) ?? d : d
     const n = Math.min(bars, p.t.length)
     const start = p.t.length - n
     const dates = p.t.slice(start)
@@ -321,7 +327,7 @@ export default function ProChart({ s, minutes = null, future, prevClose = null, 
         key.series = api
       }
       if (future?.length) key.series.setData([...key.series.data(), ...future.map(d => ({ time: t(d) }))] as never)
-      stage.current = { chart: c, series: key.series as Stage['series'], start, times: [...p.t, ...(future ?? (minutes ? [] : tradingDaysAfter(s.t[s.t.length - 1], 60)))] }
+      stage.current = { chart: c, series: key.series as Stage['series'], start, times: [...p.t, ...(future ?? (minutes ? [] : spots(tradingDaysAfter(s.t[s.t.length - 1], 60), s.t[s.t.length - 1]).map(x => x.t)))] }
       layer.current = new DrawingLayer(() => stage.current, () => ({ ...paint.current, list: draft.current ? [...paint.current.list, draft.current] : paint.current.list }))
       key.series.attachPrimitive(layer.current)
       if (studies.includes('profile')) key.series.attachPrimitive(new Profile(C, volumeByPrice(sl(p.l), sl(p.h), sl(p.v))))
@@ -331,8 +337,8 @@ export default function ProChart({ s, minutes = null, future, prevClose = null, 
       if (trades.length && !minutes) {
         const from = String(dates[0])
         createSeriesMarkers(key.series, trades.flatMap(d => [
-          { time: t(d.in), position: 'belowBar' as const, shape: 'arrowUp' as const, color: C.up, text: 'Buy' },
-          ...(d.out ? [{ time: t(d.out), position: 'aboveBar' as const, shape: 'arrowDown' as const, color: C.down, text: 'Sell' }] : []),
+          { time: t(candle(d.in)), position: 'belowBar' as const, shape: 'arrowUp' as const, color: C.up, text: 'Buy' },
+          ...(d.out ? [{ time: t(candle(d.out)), position: 'aboveBar' as const, shape: 'arrowDown' as const, color: C.down, text: 'Sell' }] : []),
         ]).filter(m => String(m.time) >= from))
       }
       // Overlays use the full history so the first visible values are already warmed up.
@@ -350,19 +356,21 @@ export default function ProChart({ s, minutes = null, future, prevClose = null, 
         add(b.upper, C.bb, 1, LineStyle.Dashed); add(b.mid, C.bb, 1, LineStyle.Dotted); add(b.lower, C.bb, 1, LineStyle.Dashed)
       }
 
+      if (overlays.includes('vwap')) add(minutes ? vwap(p, i => !i || isoDay(minutes.t[i]) !== isoDay(minutes.t[i - 1])) : rollingVwap(p), C.vwap, 2)
+
       const last = s.t[s.t.length - 1]
       if (mode === 'ahead') {
-        const future = tradingDaysAfter(last, horizon)
+        const from = candle(last), close = s.c[s.c.length - 1], future = spots(tradingDaysAfter(last, horizon), last)
         const mid = c.addSeries(LineSeries, { color: C.pencil, lineWidth: 2, lineStyle: LineStyle.Solid, priceLineVisible: false, lastValueVisible: true, title: `${horizon}d middle` })
-        mid.setData([{ time: t(last), value: s.c[s.c.length - 1] }, ...future.map((d, i) => ({ time: t(d), value: s.mid[i] }))])
-        mid.attachPrimitive(new Band(C, [last, ...future], [s.c[s.c.length - 1], ...s.low.slice(0, horizon)], [s.c[s.c.length - 1], ...s.high.slice(0, horizon)]))
+        mid.setData([{ time: t(from), value: close }, ...future.map(x => ({ time: t(x.t), value: s.mid[x.i] }))])
+        mid.attachPrimitive(new Band(C, [from, ...future.map(x => x.t)], [close, ...future.map(x => s.low[x.i])], [close, ...future.map(x => s.high[x.i])]))
       } else if (mode === 'back' && s.bt) {
-        const bt = s.bt
+        const bt = s.bt, from = candle(bt.origin), days = spots(bt.dates, bt.origin)
         const mid = c.addSeries(LineSeries, { color: C.pencil, lineWidth: 2, priceLineVisible: false, lastValueVisible: false })
-        mid.setData([{ time: t(bt.origin), value: bt.last }, ...bt.dates.map((d, i) => ({ time: t(d), value: bt.mid[i] }))])
-        mid.attachPrimitive(new Band(C, [bt.origin, ...bt.dates], [bt.last, ...bt.low], [bt.last, ...bt.high]))
+        mid.setData([{ time: t(from), value: bt.last }, ...days.map(x => ({ time: t(x.t), value: bt.mid[x.i] }))])
+        mid.attachPrimitive(new Band(C, [from, ...days.map(x => x.t)], [bt.last, ...days.map(x => bt.low[x.i])], [bt.last, ...days.map(x => bt.high[x.i])]))
         const act = c.addSeries(LineSeries, { color: C.actual, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, title: 'actual' })
-        act.setData([{ time: t(bt.origin), value: bt.last }, ...bt.dates.map((d, i) => ({ time: t(d), value: bt.actual[i] }))])
+        act.setData([{ time: t(from), value: bt.last }, ...days.map(x => ({ time: t(x.t), value: bt.actual[x.i] }))])
       }
 
       if (studies.includes('volume')) {
@@ -415,7 +423,7 @@ export default function ProChart({ s, minutes = null, future, prevClose = null, 
     }
     c.subscribeClick(onPick)
     return () => { c.unsubscribeCrosshairMove(onMove); c.unsubscribeClick(onPick); stage.current = null; layer.current = null }
-  }, [s, minutes, future, prevClose, bars, type, overlays, studies, mode, horizon, others, theme, levels, gaps, blocks, pools, trades])
+  }, [s, minutes, future, prevClose, weekly, bars, type, overlays, studies, mode, horizon, others, theme, levels, gaps, blocks, pools, trades])
 
   const chg = legend?.prev && legend.c != null ? legend.c / legend.prev - 1 : null
   const save = () => {

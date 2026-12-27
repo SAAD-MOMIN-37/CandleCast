@@ -5,6 +5,7 @@ import { loadSeries, suggest, type Meta, type Row, type Series } from '../lib/da
 import { STEPS, clock, dayAndClock, isoDay, loadMinutes, stepName, view as minuteView, type Minutes, type Span, type Step } from '../lib/minutes'
 import { findBlocks } from '../lib/blocks'
 import { findGaps, findLevels } from '../lib/levels'
+import { toWeeks } from '../lib/weeks'
 import { testRule, type RuleKey } from '../lib/rules'
 import { INKS, compareInks, type Theme } from '../lib/theme'
 import type { useAlerts } from '../lib/alerts'
@@ -15,6 +16,7 @@ const RANGES = [{ k: '1M', n: 21 }, { k: '3M', n: 63 }, { k: '6M', n: 126 }, { k
 const OVERLAYS: { k: Overlay; label: string }[] = [
   { k: 'sma20', label: '20-day average' }, { k: 'sma50', label: '50-day average' }, { k: 'sma200', label: '200-day average' },
   { k: 'ema12', label: 'EMA 12' }, { k: 'ema26', label: 'EMA 26' }, { k: 'bb', label: 'Bollinger Bands' },
+  { k: 'vwap', label: 'VWAP' },
 ]
 const STUDIES: { k: Study; label: string }[] = [{ k: 'volume', label: 'Volume' }, { k: 'profile', label: 'Volume by price' }, { k: 'rsi', label: 'RSI (14)' }, { k: 'macd', label: 'MACD' }]
 const MAX = 60
@@ -50,6 +52,7 @@ export default function Workspace({ meta, rows, symbol, onOpen, watch, theme, al
   const [tab, setTab] = useState<'all' | 'watch'>('all')
   const [q, setQ] = useState('')
   const [bars, setBars] = usePref('tl.bars', 252)
+  const [len, setLen] = usePref<'day' | 'week'>('tl.len', 'day')
   const [type, setType] = usePref<Kind>('tl.type', 'candles')
   const [overlays, setOverlays] = usePref<Overlay[]>('tl.overlays', ['sma50', 'sma200'])
   const [studies, setStudies] = usePref<Study[]>('tl.studies', ['volume'])
@@ -143,15 +146,18 @@ export default function Workspace({ meta, rows, symbol, onOpen, watch, theme, al
   }, [intraday, at])
   const noMinutes = mode === 'minutes' && mins?.s === symbol && !mins.m?.five.t.length
 
+  const weekly = len === 'week' && (mode === 'ahead' || mode === 'back')
+  const weeks = useMemo(() => weekly && s ? toWeeks(s) : null, [weekly, s])
+  const count = weekly ? Math.ceil(bars / 5) : bars
   // Levels and gaps come from the candles on screen, or from the ones already shown during a replay.
   const zones = useMemo(() => {
     if (!s || mode === 'compare' || (dock !== 'levels' && !show.blocks && !show.levels && !show.gaps)) return { levels: [], gaps: [], blocks: [], pools: [] }
-    const b = cut?.bars ?? intraday?.bars ?? s, n = Math.min(cut ? at! : intraday?.show ?? bars, b.c.length), k = b.c.length - n
+    const b = cut?.bars ?? intraday?.bars ?? weeks ?? s, n = Math.min(cut ? at! : intraday?.show ?? count, b.c.length), k = b.c.length - n
     const x = { t: b.t.slice(k), o: b.o.slice(k), h: b.h.slice(k), l: b.l.slice(k), c: b.c.slice(k) }
     // Blocks also look further back than the screen, because an old one can still matter.
     const far = Math.max(b.c.length - Math.max(n, 250), 0), y = { t: b.t.slice(far), o: b.o.slice(far), h: b.h.slice(far), l: b.l.slice(far), c: b.c.slice(far) }
     return { levels: findLevels(x, n < 90 ? 3 : 5), gaps: findGaps(x), ...findBlocks(y) }
-  }, [s, mode, dock, show, cut, intraday, at, bars])
+  }, [s, mode, dock, show, cut, intraday, at, count, weeks])
   const none = useMemo(() => [], [])
   const result = useMemo(() => rule && s ? testRule(rule, s) : null, [rule, s])
   const trades = useMemo(() => dock === 'rules' && result ? result.trades : [], [dock, result])
@@ -195,6 +201,12 @@ export default function Workspace({ meta, rows, symbol, onOpen, watch, theme, al
                   {STEPS[span].map(x => <button key={x} aria-pressed={steps[span] === x} onClick={() => setSteps({ ...steps, [span]: x })}>{stepName(x)}</button>)}
                 </div>
               )}
+              {(mode === 'ahead' || mode === 'back') && (
+                <div className="seg" role="group" aria-label="Length of each candle">
+                  <button aria-pressed={len === 'day'} onClick={() => setLen('day')}>Daily</button>
+                  <button aria-pressed={len === 'week'} onClick={() => setLen('week')}>Weekly</button>
+                </div>
+              )}
               <div className="seg" role="group" aria-label="Chart type">
                 <button aria-pressed={type === 'candles'} onClick={() => setType('candles')} disabled={mode === 'compare'}>Candles</button>
                 <button aria-pressed={type === 'heikin'} onClick={() => setType('heikin')} disabled={mode === 'compare'} title="Heikin Ashi: averaged candles that make a trend easier to see. Their prices are averages, not real trades.">Heikin Ashi</button>
@@ -209,7 +221,7 @@ export default function Workspace({ meta, rows, symbol, onOpen, watch, theme, al
                     <p>On the price</p>
                     {OVERLAYS.map(o => (
                       <label key={o.k}><input type="checkbox" checked={overlays.includes(o.k)} onChange={() => setOverlays(toggle(overlays, o.k))} />
-                        <i style={{ background: INKS[theme][o.k] }} />{mode === 'minutes' ? o.label.replace('-day', '-candle') : o.label}</label>
+                        <i style={{ background: INKS[theme][o.k] }} />{o.k === 'vwap' ? mode === 'minutes' ? 'VWAP, from each morning' : `VWAP, 20 ${weekly ? 'weeks' : 'days'}` : mode === 'minutes' ? o.label.replace('-day', '-candle') : weekly ? o.label.replace('-day', '-week') : o.label}</label>
                     ))}
                     <p>Volume and momentum</p>
                     {STUDIES.map(o => (
@@ -241,8 +253,8 @@ export default function Workspace({ meta, rows, symbol, onOpen, watch, theme, al
             )}
 
             {noMinutes && <p className="wait">There are no minute prices for {s.s} right now, so this is the daily chart. They return with the next price update.</p>}
-            <ProChart s={s} minutes={cut?.bars ?? intraday?.bars} future={cut?.future} prevClose={span === '1D' ? intraday?.prev : null} bars={cut ? at! : intraday?.show ?? bars} type={type} overlays={overlays} studies={studies} mode={mode} horizon={horizon} others={mode === 'compare' ? others : none} theme={theme} levels={show.levels ? zones.levels : none} gaps={show.gaps ? zones.gaps : none} blocks={show.blocks ? zones.blocks : none} pools={show.blocks ? zones.pools : none} trades={trades}
-              label={mode === 'compare' ? `Percent change of ${[s.s, ...cmpSyms].join(', ')}` : mode === 'minutes' && intraday ? `${s.n}, ${stepName(steps[span])} candles` : `${s.n} daily prices`} />
+            <ProChart s={s} minutes={cut?.bars ?? intraday?.bars} future={cut?.future} prevClose={span === '1D' ? intraday?.prev : null} bars={cut ? at! : intraday?.show ?? count} weekly={weekly} type={type} overlays={overlays} studies={studies} mode={mode} horizon={horizon} others={mode === 'compare' ? others : none} theme={theme} levels={show.levels ? zones.levels : none} gaps={show.gaps ? zones.gaps : none} blocks={show.blocks ? zones.blocks : none} pools={show.blocks ? zones.pools : none} trades={trades}
+              label={mode === 'compare' ? `Percent change of ${[s.s, ...cmpSyms].join(', ')}` : mode === 'minutes' && intraday ? `${s.n}, ${stepName(steps[span])} candles` : `${s.n} ${weekly ? 'weekly' : 'daily'} prices`} />
 
             {intraday && (
               <div className="fc">

@@ -56,3 +56,20 @@ export function bollinger(x: number[], n = 20, k = 2) {
   }
   return { mid, upper, lower }
 }
+
+/** Volume-weighted average price: what the average share cost. It starts again wherever `fresh` says so, which is every
+ *  morning on minute charts. */
+export function vwap(b: { h: number[]; l: number[]; c: number[]; v: number[] }, fresh: (i: number) => boolean): number[] {
+  let paid = 0, shares = 0
+  return b.c.map((c, i) => {
+    if (fresh(i)) paid = shares = 0
+    paid += (b.h[i] + b.l[i] + c) / 3 * b.v[i]; shares += b.v[i]
+    return shares ? paid / shares : NaN
+  })
+}
+
+/** The same average over the last n candles, for daily and weekly charts. */
+export function rollingVwap(b: { h: number[]; l: number[]; c: number[]; v: number[] }, n = 20): number[] {
+  const paid = sma(b.c.map((c, i) => (b.h[i] + b.l[i] + c) / 3 * b.v[i]), n), shares = sma(b.v, n)
+  return paid.map((p, i) => shares[i] > 0 ? p / shares[i] : NaN)
+}

@@ -2,6 +2,7 @@
 export interface Row {
   s: string; n: string; sec: string; ind: string; last: number; date: string
   r1d: number | null; r1w: number | null; r1m: number | null; r3m: number | null; r1y: number | null
+  vr?: number | null   // the last day's volume against the average of the 20 days before
   sp?: number          // 1 for S&P 500 members
   cap?: number | null  // company value, millions of dollars
   vol: number | null; av: number | null; offhi: number | null; rsi: number | null; a50: boolean; a200: boolean
@@ -51,6 +52,8 @@ export const loadRows = () => getJson<Row[]>('/data/index.json')
 export const loadSeries = (symbol: string) => getJson<Series>(`/data/c/${encodeURIComponent(symbol)}.json`)
 export const loadReport = () => getJson<Report>('/data/report.json')
 export const loadOverview = () => getJson<Overview>('/data/overview.json')
+export interface Index { s: string; n: string; last: number; chg: number; date: string }
+export const loadIndices = () => getJson<Index[]>('/data/indices.json')
 export const loadMeta = () => getJson<Meta>('/data/meta.json')
 
 /** Asks the site whether it has been rebuilt since these prices were loaded. When it has, everything loaded so far is
