@@ -627,7 +627,12 @@ html { scrollbar-color: var(--grid-major) var(--paper); } .hero p, .dk-help, .dk
 .bk-test table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 14px; } .bk-test th { font-weight: 400; text-align: left; } .bk-test thead th { color: var(--muted); font-size: 13px; } .bk-test td, .bk-test thead th + th { text-align: right; } .bk-test td { font-weight: 700; } .bk-test th, .bk-test td { padding: 6px 0; border-bottom: 1px solid var(--grid); }
 
 /* Index strip */
-.idx { list-style: none; display: flex; gap: 6px 30px; margin: 0; padding: 8px 28px; border-bottom: 1px solid var(--grid); font-size: 14px; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+.idx { overflow: hidden; border-bottom: 1px solid var(--grid); font-size: 14px; white-space: nowrap; }
+.idx-run { display: flex; width: max-content; animation: idx-run 70s linear infinite; }
+.idx:hover .idx-run, .idx:active .idx-run, .idx:focus-visible .idx-run { animation-play-state: paused; }
+.idx ul { list-style: none; display: flex; flex: none; justify-content: space-around; min-width: 50vw; margin: 0; padding: 8px 0; } .idx li { padding: 0 18px; }
+@keyframes idx-run { from { transform: translateX(-50%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .idx { overflow-x: auto; } .idx-run { animation: none; } .idx ul + ul { display: none; } }
 .idx span { color: var(--muted); } .idx em { font-style: normal; font-weight: 600; }
 .foot-note a { color: inherit; }
 /* Heatmap with a chart beside it */
@@ -638,4 +643,4 @@ html { scrollbar-color: var(--grid-major) var(--paper); } .hero p, .dk-help, .dk
 .hm-side h2 { margin: 0; font-size: 22px; line-height: 1.15; font-weight: 800; font-stretch: 80%; } .hm-side-top p { margin: 6px 0 0; font-weight: 600; } .hm-side-top .tb { flex: none; }
 .hm-side .pro { flex: 1; min-height: 320px; } .hm-side .pro:not(:fullscreen) .pro-stage { display: flex; } .hm-side .pro:not(:fullscreen) .pro-box { height: auto; flex: 1; min-width: 0; }
 .hm-side-say { margin: 10px 0 0; font-size: 14.5px; line-height: 1.45; }
-@media (max-width: 860px) { .idx { padding: 8px 14px; gap: 6px 20px; font-size: 13px; } }
+@media (max-width: 860px) { .idx { font-size: 13px; } .idx li { padding: 0 12px; } }
