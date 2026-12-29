@@ -25,7 +25,7 @@ flowchart LR
 
 | Workflow | When | What it does |
 |---|---|---|
-| `daily.yml` (Prices and deploy) | Every 30 minutes, 9:30 to 16:15 New York, and 22:30 UTC on weekdays; on every push to `main` | Downloads the last 10 days of prices (the S&P 500 in trading hours, every company otherwise) and merges them into the cached history, downloads the last week of one-minute prices, runs the tests, rebuilds the site data with the saved model and deploys. During trading hours the last candle is today's price so far. |
+| `daily.yml` (Prices and deploy) | Every 30 minutes from 9:35 to 15:35 New York and once at 16:35, on weekdays; on every push to `main`. GitHub starts scheduled runs late or not at all, so each daytime run starts the next one (`backend/pipeline/clock.py` picks the time) and the last one starts the full update. The hourly schedule only starts the first run of the day, and 22:30 UTC is a spare for the full one | Downloads the last 10 days of prices (the S&P 500 in trading hours, every company otherwise) and merges them into the cached history, downloads the last week of one-minute prices, runs the tests, rebuilds the site data with the saved model and deploys. During trading hours the last candle is today's price so far. |
 | `secrets.yml` | Every push and pull request | gitleaks over the full history. |
 
 "Real time" here means about 15 minutes delayed, refreshed every half hour: Yahoo's daily bar for today while the

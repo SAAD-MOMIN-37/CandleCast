@@ -1,26 +1,66 @@
 name: Prices and deploy
+run-name: ${{ (inputs.day || (github.event_name == 'schedule' && github.event.schedule != '30 22 * * 1-5')) && 'Daytime prices' || '' }}
 
 # Every 30 minutes while the US market is open, and once after the close: download fresh prices, rebuild the site data
 # with the saved model, and deploy to Cloudflare Pages. The site covers every US-listed stock that trades enough.
 # Runs during the day refresh the S&P 500; the run after the close refreshes every company. During trading hours the
 # last candle is today's price so far (Yahoo's daily bar, about 15 minutes delayed).
+#
+# GitHub often starts scheduled runs hours late. So the schedule only has to start one daytime run: that run starts the
+# next one at the right time, and the last one of the day starts the full update. The other hourly times are spares.
 on:
   schedule:
-    - cron: "*/30 13-21 * * 1-5"  # covers 9:30-16:00 New York in summer and winter; the first step skips closed hours
-    - cron: "30 22 * * 1-5"       # after the close: the final daily bar
+    - cron: "17 11-20 * * 1-5"  # daytime: from two hours before the open in New York, summer and winter
+    - cron: "30 22 * * 1-5"     # after the close, in case the daytime runs never started
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      day:
+        description: Daytime update (S&P 500 only, skipped when the market is closed)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
-concurrency:
-  group: daily-deploy
-  cancel-in-progress: false
+env:
+  DAY: ${{ (inputs.day || (github.event_name == 'schedule' && github.event.schedule != '30 22 * * 1-5')) && 'yes' || 'no' }}
 
 jobs:
+  # Decides first, outside the deploy queue, so a run with nothing to do can never push a waiting deploy out of it.
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+      day: ${{ env.DAY }}
+    permissions:
+      actions: read   # to see whether a daytime run is already going
+    steps:
+      - name: Skip when the market is closed or a daytime run is already going
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ "$DAY" = yes ]; then
+            hour=$((10#$(TZ=America/New_York date +%H%M))); day=$(TZ=America/New_York date +%u)
+            if [ "$day" -gt 5 ] || [ "$hour" -lt 930 ] || [ "$hour" -gt 1615 ]; then echo "run=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+            if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+              others=$(gh run list --workflow daily.yml --limit 30 --json databaseId,displayTitle,status \
+                --jq "[.[] | select(.displayTitle == \"Daytime prices\" and .status != \"completed\" and .databaseId != $GITHUB_RUN_ID)] | length")
+              if [ "$others" -gt 0 ]; then echo "run=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+            fi
+          fi
+          echo "run=yes" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: gate
+    if: needs.gate.outputs.run == 'yes'
+    concurrency:
+      group: daily-deploy
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 200  # the first run downloads three and a half years for ~5,500 stocks
     steps:
@@ -28,17 +68,7 @@ jobs:
         with:
           ref: ${{ github.event_name == 'push' && github.sha || 'main' }}
 
-      - name: Skip when the market is closed
-        id: gate
-        run: |
-          if [ "${{ github.event.schedule }}" = "*/30 13-21 * * 1-5" ]; then
-            hour=$(TZ=America/New_York date +%H%M)
-            if [ "$hour" -lt 0930 ] || [ "$hour" -gt 1615 ]; then echo "run=no" >> "$GITHUB_OUTPUT"; exit 0; fi
-          fi
-          echo "run=yes" >> "$GITHUB_OUTPUT"
-
       - uses: actions/setup-python@v5
-        if: steps.gate.outputs.run == 'yes'
         with:
           python-version: "3.11"
           cache: pip
@@ -47,12 +77,10 @@ jobs:
             backend/pipeline/requirements.txt
 
       - name: Install Python packages
-        if: steps.gate.outputs.run == 'yes'
         run: pip install -r backend/requirements-dev.txt -r backend/pipeline/requirements.txt
 
       # Keep the price history between runs so most days only download the last few weeks.
       - name: Restore price history
-        if: steps.gate.outputs.run == 'yes'
         uses: actions/cache/restore@v4
         with:
           path: backend/data
@@ -60,12 +88,11 @@ jobs:
           restore-keys: prices-all-
 
       - name: Download prices
-        if: steps.gate.outputs.run == 'yes'
         working-directory: backend
         run: |
           if [ ! -f data/prices.parquet ]; then
             python -m pipeline.fetch --out data --universe all --start 2023-06-01
-          elif [ "${{ github.event.schedule }}" = "*/30 13-21 * * 1-5" ]; then
+          elif [ "$DAY" = yes ]; then
             python -m pipeline.fetch --out data --universe all --days 10 --only sp500
           else
             python -m pipeline.fetch --out data --universe all --days 10
@@ -73,44 +100,38 @@ jobs:
 
       # Minute charts are an extra: if this download fails, the site still updates with the previous minutes.
       - name: Download minute prices
-        if: steps.gate.outputs.run == 'yes'
         continue-on-error: true
         working-directory: backend
         run: |
-          if [ "${{ github.event.schedule }}" = "*/30 13-21 * * 1-5" ]; then only=sp500; else only=all; fi
+          if [ "$DAY" = yes ]; then only=sp500; else only=all; fi
           python -m pipeline.intraday --out data --only "$only"
 
       - name: Save price history
-        if: steps.gate.outputs.run == 'yes'
         uses: actions/cache/save@v4
         with:
           path: backend/data
           key: prices-all-${{ github.run_id }}
 
       - name: Test the API
-        if: steps.gate.outputs.run == 'yes'
         working-directory: backend
         run: python -m pytest -q tests
 
       - name: Write the site data
-        if: steps.gate.outputs.run == 'yes'
         working-directory: backend
         run: python scripts/export_static.py ../frontend/public/data
 
       - uses: actions/setup-node@v4
-        if: steps.gate.outputs.run == 'yes'
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
       - name: Build the site
-        if: steps.gate.outputs.run == 'yes'
         working-directory: frontend
         run: npm ci && npm test && npm run build
 
       - name: Deploy to Cloudflare Pages
-        if: steps.gate.outputs.run == 'yes' && (github.ref == 'refs/heads/main' || github.event_name != 'push')
+        if: github.ref == 'refs/heads/main' || github.event_name != 'push'
         working-directory: frontend
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -123,7 +144,7 @@ jobs:
           npx --yes wrangler@4.177.0 pages deploy dist --project-name candlecast --branch main --commit-dirty=true
 
       - name: Send the old address to the new one
-        if: steps.gate.outputs.run == 'yes' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -134,3 +155,35 @@ jobs:
           if [ -z "$ok" ]; then echo "::error::candlecast.pages.dev does not show CandleCast; the old address was left alone"; exit 1; fi
           mkdir -p moved && echo "/* https://candlecast.pages.dev/:splat 301" > moved/_redirects
           npx --yes wrangler@4.177.0 pages deploy moved --project-name saad-stock-forecast --branch main --commit-dirty=true
+
+  # Runs even when the update failed or was replaced, so one bad download does not end the day.
+  next:
+    needs: [gate, build]
+    if: always() && needs.gate.outputs.day == 'yes'
+    concurrency:
+      group: next-update   # only the newest one waits
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: read
+      actions: write       # to start the next run of this workflow
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Start the next update at the right time
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RAN: ${{ needs.gate.outputs.run == 'yes' && '--ran' || '' }}
+        run: |
+          read -r wait kind <<< "$(python3 backend/pipeline/clock.py $RAN)"
+          if [ "$wait" = stop ]; then echo "Nothing more to start today."; exit 0; fi
+          echo "Next: $kind update in $((wait / 60)) minutes."
+          sleep "$wait"
+          others=$(gh run list --workflow daily.yml --limit 30 --json databaseId,displayTitle,status \
+            --jq "[.[] | select(.displayTitle == \"Daytime prices\" and .status != \"completed\" and .databaseId != $GITHUB_RUN_ID)] | length")
+          if [ "$others" -gt 0 ]; then echo "Another daytime run is going and will start the next one."; exit 0; fi
+          if [ "$kind" = day ]; then gh workflow run daily.yml --ref main -f day=true; else gh workflow run daily.yml --ref main; fi
