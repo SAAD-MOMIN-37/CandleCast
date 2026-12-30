@@ -171,7 +171,7 @@ Pick a sector to open the screener filtered to it, or a company to chart it.
 ### On a phone
 
 <p align="center">
-  <img src="docs/images/mobile.png" alt="CandleCast on a 390 px wide phone screen showing Apple's chart" width="320">
+  <img src="docs/images/mobile.png" alt="CandleCast on a 390 px wide phone screen showing Nvidia's chart" width="320">
 </p>
 
 ## How the forecast works

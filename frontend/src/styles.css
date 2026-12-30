@@ -306,6 +306,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tbl-wrap { overflow-x: auto; background: var(--sheet); border: 1.5px solid var(--grid-major); border-radius: 6px; }
 .tbl { width: 100%; border-collapse: collapse; font-size: 14.5px; }
 .tbl th { position: sticky; top: 0; background: var(--sheet); text-align: left; font-weight: 600; color: var(--muted); font-size: 13px; padding: 0; border-bottom: 1.5px solid var(--grid-major); white-space: nowrap; }
+.tbl th:not(:has(button)) { padding: 10px 12px; }
 .tbl th button { border: 0; background: none; padding: 10px 12px; font: inherit; color: inherit; width: 100%; text-align: inherit; }
 .tbl th button:hover { color: var(--ink); }
 .tbl th[aria-sort] { color: var(--ink); }
