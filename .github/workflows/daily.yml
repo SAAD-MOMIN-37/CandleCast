@@ -10,7 +10,7 @@ run-name: ${{ (inputs.day || (github.event_name == 'schedule' && github.event.sc
 # next one at the right time, and the last one of the day starts the full update. The other hourly times are spares.
 on:
   schedule:
-    - cron: "17 11-20 * * 1-5"  # daytime: from two hours before the open in New York, summer and winter
+    - cron: "17 3-20 * * 1-5"   # daytime: starts long before the open, because GitHub has been five to seven hours late
     - cron: "30 22 * * 1-5"     # after the close, in case the daytime runs never started
   push:
     branches: [main]
@@ -164,7 +164,7 @@ jobs:
       group: next-update   # only the newest one waits
       cancel-in-progress: true
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 330  # up to five hours of waiting for the open
     permissions:
       contents: read
       actions: write       # to start the next run of this workflow

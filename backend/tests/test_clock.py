@@ -12,9 +12,10 @@ def at(h, m, day=29):  # 29 December 2026 is a Tuesday
     return datetime(2026, 12, day, h, m, tzinfo=NY)
 
 
-def test_waits_for_the_open_but_not_for_hours():
+def test_waits_for_the_open_but_not_all_night():
     assert next_update(at(8, 35)) == (3600, "day")
-    assert next_update(at(7, 0)) is None
+    assert next_update(at(4, 35)) == (5 * 3600, "day")
+    assert next_update(at(4, 0)) is None
 
 
 def test_every_half_hour_then_one_full_update():

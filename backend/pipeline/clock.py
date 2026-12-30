@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 FIRST, LAST, STEP = time(9, 35), time(15, 35), timedelta(minutes=30)
 FULL = time(16, 35)                  # every company, once Yahoo has the closing prices
-EARLY = timedelta(hours=2)           # do not keep a machine waiting longer than this before the open
+EARLY = timedelta(hours=5)           # the longest wait before the open: a GitHub job may run for six hours
 
 
 def next_update(now: datetime, ran: bool = False) -> tuple[int, str] | None:
