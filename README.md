@@ -69,9 +69,10 @@ Every claim about that range is tested on months the model never saw, next to a 
 | **Replay a day** | Hide the later candles and play the day forward one candle at a time, or drag to any moment. |
 | **See the whole market at once** | A heatmap of the S&P 500 or the 1,000 biggest companies, sized by company value or money traded and coloured by the change over a day to a year, or by the model's risk. Filter it to the top gainers, top losers or unusual volume, and read the chart of any tile beside the map. Zoom into a sector, find a company, or switch to colours that work with red-green colour blindness. |
 | **Screen 3,600+ companies** | Filter by sector, price, recent change, RSI, the 200-day average, volume, distance from the 52-week high and the model's likely swing, for every company or only the S&P 500. Five ready-made screens. |
-| **Scan the market** | A sector map coloured by the day's move, the biggest rises and falls, and the calmest and most volatile stocks by the model. |
+| **Scan the market** | A sector map ranked by the move over a day, a week, a month or a year, the biggest rises and falls, and the calmest and most volatile stocks by the model. |
 | **Keep a watchlist and compare** | Star companies (saved in your browser) and put up to four on one chart, as percentage change from the same day. |
-| **Get around fast** | Ctrl+K finds any company or page. Light and dark themes, a full-screen chart, and a button that saves the chart as a picture. |
+| **Search in plain words** | Type a company, a nickname or a near miss ("google", "nvdia"), or describe what you want: "calm banks under $50" or "chip stocks" opens the screener with those filters set. |
+| **Get around fast** | Ctrl+K opens the search from any page. Light and dark themes, a full-screen chart, and a button that saves the chart as a picture. |
 
 ## A tour of the app
 
@@ -156,13 +157,13 @@ is what the price really did.
 ### The screener
 
 <p align="center">
-  <img src="docs/images/screener.png" alt="The screener with the Momentum screen applied: 549 companies sorted by one-month change, with sparklines and the model's likely swing" width="100%">
+  <img src="docs/images/screener.png" alt="The screener opened by searching for calm banks under $50: 49 companies, with sparklines and the model's likely swing" width="100%">
 </p>
 
 ### The market
 
 <p align="center">
-  <img src="docs/images/market.png" alt="Sector map for 24 December 2026, with how many stocks rose and fell, biggest rises and falls, and the calmest and most volatile stocks" width="100%">
+  <img src="docs/images/market.png" alt="Sectors ranked by their move over the month to 29 December 2026, with how many stocks rose and fell, biggest rises and falls, and the calmest and most volatile stocks" width="100%">
 </p>
 
 Pick a sector to open the screener filtered to it, or a company to chart it.
@@ -170,7 +171,7 @@ Pick a sector to open the screener filtered to it, or a company to chart it.
 ### On a phone
 
 <p align="center">
-  <img src="docs/images/mobile.png" alt="CandleCast on a 390 px wide phone screen showing Apple's chart" width="320">
+  <img src="docs/images/mobile.png" alt="CandleCast on a 390 px wide phone screen showing Nvidia's chart" width="320">
 </p>
 
 ## How the forecast works

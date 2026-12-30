@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Meta, Row } from '../lib/data'
 import { compact, longDate, money, pct, tone } from '../lib/format'
+import { search } from '../lib/search'
 import type { Theme } from '../lib/theme'
 import { treemap, type Box } from '../lib/treemap'
 import MapChart from './MapChart'
@@ -48,7 +49,7 @@ function paint(v: number | null, by: Colour, max: number, pal: Palette, theme: T
       : mix(FLAT, v >= 0 ? TILES[theme][pal].up : TILES[theme][pal].down, Math.sqrt(Math.min(Math.abs(v) / max, 1)))
   }
   const l = light(c)
-  return { background: css(c), color: 1.05 / (l + 0.05) >= (l + 0.05) / 0.066 ? '#FFFFFF' : '#17233E' }  // whichever reads better
+  return { background: css(c), color: 1.05 / (l + 0.05) >= (l + 0.05) / 0.05 ? '#FFFFFF' : '#000000' }  // whichever reads better
 }
 const show = (v: number | null, by: Colour) => v == null ? '–' : by === 'sw' ? `±${(v * 100).toFixed(1)}%` : pct(v, by === 'r1d' ? 2 : 1)
 
@@ -149,7 +150,8 @@ export default function Heatmap({ rows, meta, onOpen, onSector, watch, theme }: 
   }, [shown, size, by, sector, dim])
 
   const n = q.trim().toLowerCase()
-  const hit = (r: Row) => !n || r.s.toLowerCase().startsWith(n) || r.n.toLowerCase().includes(n)
+  const found = useMemo(() => n ? new Set(search(rows, n).map(r => r.s)) : null, [rows, n])
+  const hit = (r: Row) => !found || found.has(r.s)
   const hits = n ? shown.filter(hit).length : 0
   const ups = shown.filter(r => (r[by] ?? 0) > 0).length, downs = shown.filter(r => (r[by] ?? 0) < 0).length
   const date = meta?.data_end ?? rows[0]?.date

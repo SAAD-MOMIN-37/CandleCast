@@ -1,3 +1,5 @@
+import { search } from './search'
+
 /** Shapes of the JSON files written by backend/scripts/export_static.py. */
 export interface Row {
   s: string; n: string; sec: string; ind: string; last: number; date: string
@@ -32,12 +34,8 @@ export interface Report {
   selection?: Record<string, { val_loss: number; epochs: number; params?: number; members?: string[]; simple_rule?: number }>
 }
 
-/** Up to 40 companies for a search box, the biggest first. A list of every company would slow the page down. */
-export function suggest(rows: Row[], typed: string): Row[] {
-  const q = typed.trim().toLowerCase()
-  const hits = q ? rows.filter(r => r.s.toLowerCase().startsWith(q) || r.n.toLowerCase().includes(q)) : rows
-  return [...hits].sort((a, b) => Number(b.s.toLowerCase() === q) - Number(a.s.toLowerCase() === q) || (b.cap ?? 0) - (a.cap ?? 0)).slice(0, 40)
-}
+/** Up to 40 companies for a search box, the best match first. A list of every company would slow the page down. */
+export const suggest = (rows: Row[], typed: string): Row[] => search(rows, typed).slice(0, 40)
 
 const cache = new Map<string, Promise<unknown>>()
 const getJson = <T,>(url: string): Promise<T> => {
