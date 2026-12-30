@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Accuracy from './components/Accuracy'
 import Heatmap from './components/Heatmap'
 import HeroFan from './components/HeroFan'
 import IndexStrip from './components/IndexStrip'
 import Market from './components/Market'
 import Live from './components/Live'
+import Legal from './components/Legal'
 import Palette, { type Action } from './components/Palette'
-import Screener, { type Filters } from './components/Screener'
+import Screener from './components/Screener'
 import Workspace from './components/Workspace'
 import { loadIndices, loadMeta, loadOverview, loadReport, loadRows, newer, type Index, type Meta, type Overview, type Report, type Row } from './lib/data'
 import { useAlerts } from './lib/alerts'
@@ -14,6 +15,7 @@ import { longDate, money, nyTime } from './lib/format'
 import { usePractice } from './lib/practice'
 import { useTheme } from './lib/theme'
 import { href, useRoute } from './lib/route'
+import type { Filters } from './lib/search'
 import { useWatchlist } from './lib/watchlist'
 
 const REPO = 'https://github.com/SAAD-MOMIN-37/CandleCast'
@@ -52,6 +54,8 @@ export default function App() {
   const [lastSym, setLastSym] = useState(() => localStorage.getItem('tl.last') ?? 'MSFT')
   const [seed, setSeed] = useState<{ n: number; f: Partial<Filters> }>({ n: 0, f: {} })
   const [scrolled, setScrolled] = useState(false)
+  const [docked, setDocked] = useState(false)  // the big search has scrolled away, so the header shows its own
+  const ask = useRef<HTMLButtonElement>(null)
 
   const load = useCallback(() => {
     loadRows().then(setRows).catch(() => setError('The market data did not load. Refresh the page to try again.'))
@@ -75,7 +79,7 @@ export default function App() {
   useEffect(() => {
     if (route.page === 'chart') { setLastSym(route.symbol); localStorage.setItem('tl.last', route.symbol) }
     scrollTo({ top: 0 })
-    document.title = route.page === 'chart' ? `${route.symbol} chart and 60-day range · CandleCast` : route.page === 'screener' ? 'Stock screener · CandleCast' : route.page === 'live' ? 'Live gold and crypto order blocks · CandleCast' : route.page === 'heatmap' ? 'Market heatmap · CandleCast' : 'CandleCast: US stock charts, screener and price ranges'
+    document.title = route.page === 'chart' ? `${route.symbol} chart and 60-day range · CandleCast` : route.page === 'screener' ? 'Stock screener · CandleCast' : route.page === 'live' ? 'Live gold and crypto order blocks · CandleCast' : route.page === 'heatmap' ? 'Market heatmap · CandleCast' : route.page === 'privacy' ? 'Privacy · CandleCast' : route.page === 'terms' ? 'Terms of use · CandleCast' : 'CandleCast: US stock charts, screener and price ranges'
   }, [route.page, route.page === 'chart' ? route.symbol : ''])
   useEffect(() => {
     const on = () => setScrolled(scrollY > 8)
@@ -83,8 +87,16 @@ export default function App() {
     return () => removeEventListener('scroll', on)
   }, [])
 
+  useLayoutEffect(() => { document.documentElement.dataset.page = route.page }, [route.page])
+  useEffect(() => {
+    if (!ask.current) return setDocked(true)
+    const io = new IntersectionObserver(([e]) => setDocked(!e.isIntersecting), { rootMargin: '-70px 0px 0px' })
+    io.observe(ask.current)
+    return () => io.disconnect()
+  }, [route.page])
+
   const open = useCallback((s: string) => { location.hash = href({ page: 'chart', symbol: s }) }, [])
-  const screen = (f: Partial<Filters>) => { setSeed(x => ({ n: x.n + 1, f })); location.hash = href({ page: 'screener' }) }
+  const screen = useCallback((f: Partial<Filters>) => { setSeed(x => ({ n: x.n + 1, f })); location.hash = href({ page: 'screener' }) }, [])
   const go = (id: string) => (e: React.MouseEvent) => {
     e.preventDefault()
     const el = document.getElementById(id)
@@ -114,7 +126,7 @@ export default function App() {
             <a href="#/live" aria-current={route.page === 'live' ? 'page' : undefined}>Live</a>
             <a href="#accuracy" onClick={go('accuracy')}>Accuracy</a>
           </nav>
-          <button className="find" onClick={() => setFind(true)} aria-keyshortcuts="Control+K">
+          <button className={`find${docked ? '' : ' away'}`} tabIndex={docked ? undefined : -1} aria-hidden={!docked || undefined} aria-label="Search" onClick={() => setFind(true)} aria-keyshortcuts="Control+K">
             <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="M12.700 12.700 17 17" /></svg>
             <span>Search</span><kbd>Ctrl K</kbd>
           </button>
@@ -125,7 +137,7 @@ export default function App() {
         </div>
       </header>
       <IndexStrip list={indices} />
-      {find && <Palette rows={rows} actions={actions} onOpen={open} onClose={() => setFind(false)} />}
+      {find && <Palette rows={rows} actions={actions} onOpen={open} onScreen={screen} onClose={() => setFind(false)} />}
       <div className="rang" role="status">
         {rang.slice(0, 3).map(a => (
           <p key={a.id}><b>{a.s}</b> reached {money(a.p)}. It was {money(a.hit!.p)} at the last update.
@@ -137,8 +149,9 @@ export default function App() {
       {route.page === 'chart' && <Workspace meta={meta} rows={rows} symbol={route.symbol} onOpen={open} watch={watch} theme={theme} alerts={alerts} practice={practice} />}
       {route.page === 'live' && <Live symbol={route.symbol} theme={theme} />}
       {route.page === 'screener' && (
-        <main id="main">{rows.length ? <Screener key={seed.n} initial={seed.f} rows={rows} watch={watch} onOpen={open} /> : <p className="wait pad">Loading the screener…</p>}</main>
+        <main id="main">{rows.length ? <Screener key={seed.n} initial={seed.f} rows={rows} watch={watch} onOpen={open} /> : <div className="skel-page" role="status"><span className="sr">Loading the screener</span>{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</div>}</main>
       )}
+      {(route.page === 'privacy' || route.page === 'terms') && <Legal page={route.page} />}
       {route.page === 'heatmap' && (
         <main id="main"><Heatmap theme={theme} rows={rows} meta={meta} watch={watch} onOpen={open} onSector={s => screen({ sectors: [s] })} /></main>
       )}
@@ -148,6 +161,10 @@ export default function App() {
             <div className="hero-text">
               <h1 id="hero-h">See how far a stock could move.</h1>
               <p>Free charts for {rows.length ? rows.length.toLocaleString('en-US') : 'thousands of'} US companies, with a likely price range for the next 60 trading days. We checked that range on months the model never saw, and we show you how it did.</p>
+              <button className="ask" ref={ask} onClick={() => setFind(true)}>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="M12.7 12.7 17 17" /></svg>
+                <span>Try Apple, NVDA or calm banks</span><kbd aria-hidden="true">Ctrl K</kbd>
+              </button>
               <div className="hero-cta">
                 <a className="btn" href={href({ page: 'chart', symbol: lastSym })}>Open the chart</a>
                 <a className="btn ghost" href="#accuracy" onClick={go('accuracy')}>See how often it is right</a>
@@ -157,6 +174,7 @@ export default function App() {
             <HeroFan />
           </section>
 
+          {(!ov || !rows.length) && !error && <div className="skel-page skel-home" role="status"><span className="sr">Loading the market</span>{Array.from({ length: 12 }, (_, i) => <i key={i} />)}</div>}
           {ov && rows.length > 0 && <Market ov={ov} rows={rows} watch={watch.list} onOpen={open} onSector={s => screen({ sectors: [s] })} />}
           {report && <Accuracy r={report} />}
 
@@ -220,7 +238,7 @@ export default function App() {
         </div>
         <div className="foot-cols">
           <nav aria-label="Use it">
-            <h3>Use it</h3>
+            <h2>Use it</h2>
             <a href="#/">Market overview</a>
             <a href={href({ page: 'chart', symbol: lastSym })}>Chart a company</a>
             <a href="#/heatmap">Market heatmap</a>
@@ -228,16 +246,22 @@ export default function App() {
             <a href="#/live">Live gold and crypto</a>
           </nav>
           <nav aria-label="Understand it">
-            <h3>Understand it</h3>
+            <h2>Understand it</h2>
             <a href="#accuracy" onClick={go('accuracy')}>How often it is right</a>
             <a href="#method" onClick={go('method')}>How it works</a>
             <a href={`${REPO}/blob/main/docs/MODEL.md`} target="_blank" rel="noreferrer">Model details ↗<span className="sr"> (opens in a new tab)</span></a>
           </nav>
           <nav aria-label="Project">
-            <h3>Project</h3>
+            <h2>Project</h2>
             <a href={REPO} target="_blank" rel="noreferrer">Source code ↗<span className="sr"> (opens in a new tab)</span></a>
             <a href={`${REPO}/blob/main/docs/API.md`} target="_blank" rel="noreferrer">API ↗<span className="sr"> (opens in a new tab)</span></a>
             <a href="https://github.com/SAAD-MOMIN-37" target="_blank" rel="noreferrer">Built by Saad Momin ↗<span className="sr"> (opens in a new tab)</span></a>
+          </nav>
+          <nav aria-label="Small print">
+            <h2>Small print</h2>
+            <a href="#/privacy">Privacy</a>
+            <a href="#/terms">Terms of use</a>
+            <a href={`${REPO}/issues`} target="_blank" rel="noreferrer">Report a problem ↗<span className="sr"> (opens in a new tab)</span></a>
           </nav>
         </div>
         <div className="foot-note">

@@ -7,6 +7,8 @@ import { typicalVolume } from '../src/lib/volume'
 import { toWeeks, weekly } from '../src/lib/weeks'
 import { findBlocks, scan } from '../src/lib/blocks'
 import { Book, niceStep } from '../src/lib/book'
+import type { Row } from '../src/lib/data'
+import { EMPTY, idea, passes, search } from '../src/lib/search'
 import { findGaps, findLevels } from '../src/lib/levels'
 import { blank, place, problem, STAKE } from '../src/lib/practice'
 import { COST, RULES, testRule, wants, WARM_UP } from '../src/lib/rules'
@@ -174,4 +176,27 @@ test('VWAP weighs prices by volume and starts again each day', () => {
 test('typical volume is the middle ratio of each date', () => {
   const m = typicalVolume([{ date: 'a', vr: 0.4 }, { date: 'a', vr: 9 }, { date: 'a', vr: 0.5 }, { date: 'a', vr: null }, { date: 'b', vr: 1 }])
   assert.deepEqual([...m], [['a', 0.5], ['b', 1]])
+})
+
+const co = (s: string, n: string, cap: number, more: Partial<Row> = {}) => ({ s, n, cap, sec: 'Financials', ind: '', last: 100, sw: 0.1, av: 1e6, r1m: 0, rsi: 50, a200: true, offhi: -0.1, ...more }) as Row
+const list = [co('AAPL', 'Apple Inc.', 3e6), co('APLE', 'Apple Hospitality REIT, Inc.', 3e3), co('MLP', 'Maui Land & Pineapple Company, Inc.', 300), co('GOOGL', 'Alphabet Inc.', 2e6), co('KO', 'Coca-Cola Company (The)', 3e5), co('NVDA', 'NVIDIA Corporation', 4e6, { ind: 'Semiconductors' }), co('JPM', 'JP Morgan Chase & Co.', 7e5, { ind: 'Diversified Banks', sw: 0.05, last: 40 })]
+const first = (q: string) => search(list, q)[0]?.s
+
+test('a search finds a company by name, nickname, spacing or a near miss', () => {
+  assert.equal(first('apple'), 'AAPL')
+  assert.equal(first('google'), 'GOOGL')
+  assert.equal(first('coca cola'), 'KO')
+  assert.equal(first('jpmorgan'), 'JPM')
+  assert.equal(first('nvdia'), 'NVDA')
+  assert.equal(first('ko'), 'KO')
+  assert.equal(first('zzzzzz'), undefined)
+})
+
+test('plain words become filters, and a name never does', () => {
+  const calm = idea('calm banks under $50')!
+  assert.deepEqual(calm.f, { maxPrice: '50', maxSwing: 12, group: 'Banks' })
+  assert.deepEqual(list.filter(r => passes(r, { ...EMPTY, ...calm.f }, () => false)).map(r => r.s), ['JPM'])
+  assert.deepEqual(idea('chip stocks')!.f, { group: 'Chip makers' })
+  assert.deepEqual(idea('tech in the S&P 500')!.f, { sp: true, sectors: ['Information Technology'] })
+  for (const name of ['apple', 'bank of america', 'the', '']) assert.equal(idea(name), null)
 })

@@ -1,15 +1,9 @@
 import { useMemo, useState } from 'react'
 import type { Row } from '../lib/data'
 import { compact, money, pct, tone } from '../lib/format'
+import { EMPTY, GROUPS, passes, search, type Filters } from '../lib/search'
 
 type SortKey = 's' | 'last' | 'r1d' | 'r1m' | 'r1y' | 'sw' | 'rsi' | 'av' | 'offhi'
-export interface Filters {
-  sectors: string[]; q: string; minPrice: string; maxPrice: string
-  maxSwing: number; minR1m: string; rsi: 'any' | 'low' | 'high'; trend: 'any' | 'above' | 'below'; nearHigh: boolean; minVol: number
-  watch: boolean; sp: boolean
-}
-const EMPTY: Filters = { sectors: [], q: '', minPrice: '', maxPrice: '', maxSwing: 40, minR1m: '', rsi: 'any', trend: 'any', nearHigh: false, minVol: 0, watch: false, sp: false }
-
 const PRESETS: { name: string; hint: string; f: Partial<Filters>; sort: [SortKey, 1 | -1] }[] = [
   { name: 'Calmest', hint: 'Smallest likely 30-day swing', f: { maxSwing: 6 }, sort: ['sw', 1] },
   { name: 'Near the 52-week high', hint: 'Within 3% of the high, above the 200-day average', f: { nearHigh: true, trend: 'above' }, sort: ['offhi', -1] },
@@ -47,21 +41,7 @@ export default function Screener({ initial, rows, watch, onOpen }: Props) {
   const sectors = useMemo(() => [...new Set(rows.map(r => r.sec))].sort(), [rows])
 
   const shown = useMemo(() => {
-    const q = f.q.trim().toLowerCase()
-    const num = (s: string) => (s.trim() === '' ? null : Number(s))
-    const [minP, maxP, minM] = [num(f.minPrice), num(f.maxPrice), num(f.minR1m)]
-    const out = rows.filter(r =>
-      (!f.sectors.length || f.sectors.includes(r.sec)) &&
-      (!q || r.s.toLowerCase().startsWith(q) || r.n.toLowerCase().includes(q)) &&
-      (minP == null || r.last >= minP) && (maxP == null || r.last <= maxP) &&
-      (f.maxSwing >= 40 || r.sw * 100 <= f.maxSwing) &&
-      (minM == null || (r.r1m != null && r.r1m * 100 >= minM)) &&
-      (f.rsi === 'any' || (r.rsi != null && (f.rsi === 'low' ? r.rsi < 30 : r.rsi > 70))) &&
-      (f.trend === 'any' || (f.trend === 'above' ? r.a200 : !r.a200)) &&
-      (!f.nearHigh || (r.offhi != null && r.offhi >= -0.03)) &&
-      (r.av ?? 0) >= f.minVol &&
-      (!f.sp || !!r.sp) &&
-      (!f.watch || watch.has(r.s)))
+    const out = search(rows, f.q).filter(r => passes(r, f, watch.has))
     const [k, dir] = sort
     return out.sort((a, b) => {
       const x = a[k], y = b[k]
@@ -77,7 +57,7 @@ export default function Screener({ initial, rows, watch, onOpen }: Props) {
   return (
     <div className="scr">
       <button className="scr-toggle" aria-expanded={open} aria-controls="scr-filters" onClick={() => setOpen(o => !o)}>
-        {open ? 'Hide filters' : 'Filters'}{active && ' (on)'} · {shown.length} companies
+        {open ? 'Hide filters' : 'Filters'}{active && ' (on)'}, {shown.length} companies
       </button>
       <aside className={`scr-filters${open ? ' open' : ''}`} id="scr-filters" aria-label="Filters">
         <div className="scr-head">
@@ -86,7 +66,13 @@ export default function Screener({ initial, rows, watch, onOpen }: Props) {
         </div>
         <label className="fld">
           <span>Company or ticker</span>
-          <input value={f.q} onChange={e => set('q', e.target.value)} placeholder="e.g. NVDA or bank" autoComplete="off" />
+          <input value={f.q} onChange={e => set('q', e.target.value)} placeholder="e.g. NVDA or Apple" autoComplete="off" />
+        </label>
+        <label className="fld">
+          <span>Kind of company</span>
+          <select value={f.group} onChange={e => set('group', e.target.value)}>
+            <option value="">Any</option>{GROUPS.map(g => <option key={g.name}>{g.name}</option>)}
+          </select>
         </label>
         <fieldset className="fld">
           <legend>Sector</legend>

@@ -3,18 +3,22 @@ import { useCallback, useState } from 'react'
 
 export type Theme = 'paper' | 'blueprint'
 const KEY = 'tl.theme'
+function paint(t: Theme) {
+  document.documentElement.dataset.theme = t
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'paper' ? '#EEF3EB' : '#0B1424')
+}
 export function startTheme(): Theme {
   let t: string | null = null
   try { t = localStorage.getItem(KEY) } catch { /* storage is off */ }
   const theme: Theme = t === 'paper' || t === 'blueprint' ? t : matchMedia('(prefers-color-scheme: dark)').matches ? 'blueprint' : 'paper'
-  document.documentElement.dataset.theme = theme
+  paint(theme)
   return theme
 }
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>(startTheme)
   const flip = useCallback(() => setTheme(t => {
     const next = t === 'paper' ? 'blueprint' : 'paper'
-    document.documentElement.dataset.theme = next
+    paint(next)
     try { localStorage.setItem(KEY, next) } catch { /* storage is off */ }
     return next
   }), [])

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertsPanel, LevelsPanel, PracticePanel, RulePanel } from './Dock'
 import ProChart, { type Kind, type Mode, type Overlay, type Study } from './ProChart'
 import { loadSeries, suggest, type Meta, type Row, type Series } from '../lib/data'
+import { search } from '../lib/search'
 import { STEPS, clock, dayAndClock, isoDay, loadMinutes, stepName, view as minuteView, type Minutes, type Span, type Step } from '../lib/minutes'
 import { findBlocks } from '../lib/blocks'
 import { findGaps, findLevels } from '../lib/levels'
@@ -100,8 +101,8 @@ export default function Workspace({ meta, rows, symbol, onOpen, watch, theme, al
 
   const row = rows.find(r => r.s === symbol)
   const shown = useMemo(() => {
-    const n = q.trim().toLowerCase()
-    return rows.filter(r => (tab === 'all' || watch.has(r.s)) && (!n || r.s.toLowerCase().startsWith(n) || r.n.toLowerCase().includes(n)))
+    const mine = rows.filter(r => tab === 'all' || watch.has(r.s))
+    return q.trim() ? search(mine, q) : mine
   }, [rows, q, tab, watch])
 
   const view = useMemo(() => {
@@ -291,7 +292,7 @@ export default function Workspace({ meta, rows, symbol, onOpen, watch, theme, al
                   <input id="h" type="range" min={1} max={MAX} value={horizon} onChange={e => setHorizon(+e.target.value)} />
                   <div className="marks" aria-hidden="true">{[1, 10, 20, 30, 40, 50, 60].map(m => <span key={m}>{m}</span>)}</div>
                 </div>
-                <p className="legend"><span className="k-pencil" /> Middle line <span className="k-band" /> Likely range: the price should land inside 8 times in 10</p>
+                <p className="legend"><b><span className="k-pencil" />Middle line</b><b><span className="k-band" />Likely range, which should hold 8 times in 10</b></p>
               </div>
             )}
             {mode === 'back' && back && (
@@ -299,7 +300,7 @@ export default function Workspace({ meta, rows, symbol, onOpen, watch, theme, al
                 <p className="reading" aria-live="polite">
                   On {longDate(back.bt.origin)} a copy of the model that had not seen anything later made this forecast. The real price stayed inside its range on <strong>{back.inside} of {back.bt.actual.length}</strong> trading days.
                 </p>
-                <p className="legend"><span className="k-pencil" /> Middle line <span className="k-band" /> Likely range <span className="k-actual" /> What really happened</p>
+                <p className="legend"><b><span className="k-pencil" />Middle line</b><b><span className="k-band" />Likely range</b><b><span className="k-actual" />What really happened</b></p>
               </div>
             )}
 
